@@ -49,6 +49,7 @@ Todos os passos, em ordem. Falhou um, o card não vai para **In Review**.
 
 1. PR aberto, não-draft, com a ponta igual à revisão validada.
 2. Checagens locais da seção Validação verdes na ponta atual, com a evidência citada no PR.
+   Confira também os limites do LiteLLM: a raiz do repositório com no máximo 15 entradas (nenhum item novo na raiz) e no máximo 20 arquivos alterados no PR. Estourou, divida o card antes do handoff.
 3. Revisão independente por um subagente novo que não implementou o card (reviewer diferente do implementador), sobre o diff do PR contra a base. Zero achados materiais.
 4. Zero threads e comentários não resolvidos no PR.
 5. Lista de critérios de aceite, cada um como atendido (com evidência) ou não atendido.

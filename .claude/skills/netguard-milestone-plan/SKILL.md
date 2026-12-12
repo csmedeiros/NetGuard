@@ -38,7 +38,7 @@ Um plano que estoura o limite é rejeitado: redivida e confira de novo antes de 
 ## 4. Estrutura de cada milestone
 
 - **Card zero** `M<n> / I:0 | <resultado> integration`: sua branch (nome = id do card, em maiúsculas) sai da `main` atual e é a base de integração. Registre nele os links de todos os PRs do milestone. Reaproveite se existir.
-- **Cards de entrega**: um resultado limitado por card e um PR pequeno por card (meta: até 5 arquivos, normalmente no máximo 10; renomear e mover não contam). Títulos `M<n> / <resumo>`.
+- **Cards de entrega**: um resultado limitado por card e um PR pequeno por card (meta: até 5 arquivos, normalmente no máximo 10; renomear e mover não contam). Limites herdados do LiteLLM: a raiz do repositório tem no máximo 15 entradas (check `root-entry-limit`), então nenhum card cria item novo na raiz, e o teto de arquivos por PR do check `oss-pr-file-cap` é 20. Card que não cabe nisso é dividido. Títulos `M<n> / <resumo>`.
 - **Card de validação** `M<n> / Validation | <resultado>`: sempre o último, bloqueado só pelo último card de entrega.
 - **Migração de schema (`schema.prisma`) ou de dados**: card e PR isolados, entregues primeiro, compatíveis com o código antigo. Consumidores vêm depois, com bloqueio transitivo.
 
@@ -54,7 +54,7 @@ Ordem: uma cadeia linear de bloqueios. Cada card (menos o primeiro) é bloqueado
 | O que vem antes? | Dependências explícitas de card |
 | O que prova? | Checagens observáveis (seção Validação do `netguard-autopilot`) e como rodá-las |
 | A `main` fica segura? | Estado intermediário compatível; flag só se o usuário pedir, desligada por padrão |
-| Qual o limite do PR? | Um PR, com o mesmo nome de branch do card |
+| Qual o limite do PR? | Um PR, com o mesmo nome de branch do card, dentro dos limites de arquivos e de raiz acima |
 
 Comportamento incompleto fica inacessível: desligue rotas, chamadores e registros ainda não prontos. Menu escondido não basta.
 
