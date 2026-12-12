@@ -1,6 +1,6 @@
 ---
 name: code-exploration
-description: Roteiro de busca para explorar o código do NetGuard antes de agir. Use ao localizar onde algo é feito, listar chamadores antes de mudar uma assinatura, achar subclasses/implementações, ver onde um componente da UI é usado, ligar uma tela da UI ao handler Python, achar onde uma env var é lida, achar a origem de uma mensagem de erro/log, entender um registry/dispatch dinâmico, rastrear um fluxo ou medir o impacto de uma mudança.
+description: Roteiro de busca para explorar o código do NetGuard antes de agir. Use ao localizar onde algo é feito, listar chamadores antes de mudar uma assinatura, achar subclasses/implementações, ver onde um componente da UI é usado, ligar uma tela da UI ao handler Python, achar testes de uma função, investigar histórico, confirmar código morto, seguir uma chave de dict, achar onde uma env var é lida, achar a origem de uma mensagem de erro/log, entender um registry/dispatch dinâmico, rastrear um fluxo ou medir o impacto de uma mudança.
 ---
 
 # Exploração de código no NetGuard
@@ -21,9 +21,10 @@ Comece pela fonte certa para o ramo, depois **confirme com a outra**. Uma respos
 | "Quem herda/implementa X?" | hierarquia | `class_hierarchy` |
 | "Onde o componente X é usado?" | UI | `codegraph-ui` `find_callers` (via RENDERS) |
 | "Que handler atende esta tela?" | UI→backend | [references/cross-stack.md](references/cross-stack.md) |
-| env var, mensagem de erro, log, rota, chave de dict | literal | [references/literals.md](references/literals.md) |
+| env var, mensagem de erro, log, rota | literal | [references/literals.md](references/literals.md) |
 | "Qual classe atende o provider Y?" | registry | [references/dispatch.md](references/dispatch.md) |
 | fluxo A→B, impacto de mudança | relações | [references/flows.md](references/flows.md) |
+| testes que cobrem X, por que está assim, código morto, chave de dict | manutenção | [references/maintenance.md](references/maintenance.md) |
 
 ## Regras de uso das tools
 
