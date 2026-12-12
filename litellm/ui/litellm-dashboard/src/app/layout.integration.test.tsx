@@ -7,7 +7,7 @@ const { passthrough } = vi.hoisted(() => ({
   passthrough: ({ children }: { children: ReactNode }) => children,
 }));
 
-vi.mock("next/font/google", () => ({ Inter: () => ({ className: "inter" }) }));
+vi.mock("next/font/local", () => ({ default: () => ({ className: "barlow", variable: "font-var" }) }));
 vi.mock("./globals.css", () => ({}));
 vi.mock("nuqs/adapters/next/app", () => ({ NuqsAdapter: passthrough }));
 vi.mock("@/contexts/AuthContext", () => ({ AuthProvider: passthrough }));

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 
 import { NuqsAdapter } from "nuqs/adapters/next/app";
@@ -12,7 +12,14 @@ import { Toaster } from "@/components/ui/sonner";
 import I18nProvider from "@/i18n/I18nProvider";
 import DashboardMode from "@/components/DashboardMode";
 
-const inter = Inter({ subsets: ["latin"] });
+const barlow = localFont({
+  src: [
+    { path: "./fonts/barlow-400-latin.woff2", weight: "400" },
+    { path: "./fonts/barlow-600-latin.woff2", weight: "600" },
+  ],
+  variable: "--font-barlow",
+});
+const sora = localFont({ src: "./fonts/sora-600-latin.woff2", weight: "600", variable: "--font-sora" });
 
 export const metadata: Metadata = {
   title: "LiteLLM Dashboard",
@@ -28,8 +35,8 @@ export default function RootLayout({
   return (
     // next-themes stamps the theme class on <html> before paint, which the exported markup
     // cannot predict; suppressHydrationWarning confines that mismatch to this element.
-    <html lang="en" suppressHydrationWarning>
-      <body className={inter.className}>
+    <html lang="en" className={`${barlow.variable} ${sora.variable}`} suppressHydrationWarning>
+      <body className={barlow.className}>
         <I18nProvider>
           <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
             <NuqsAdapter>
