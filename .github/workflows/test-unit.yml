@@ -1224,14 +1224,14 @@ jobs:
         id: tests
         timeout-minutes: ${{ matrix.timeout-minutes }}
         env:
-          SELECTION: ${{ steps.select.outputs.selection }}
+          TEST_PATH: ${{ steps.select.outputs.selection }}
           MAX_FAILURES: "10"
           WORKERS: ${{ matrix.workers }}
           RERUNS: ${{ matrix.reruns }}
           TEST_TIMEOUT_SECONDS: "120"
           DIST: ${{ matrix.dist }}
         run: |
-          selection="${SELECTION}"
+          selection="${TEST_PATH}"
           if [ -z "${selection// /}" ]; then
             echo "shard selection is empty; nothing to run"
             exit 0
