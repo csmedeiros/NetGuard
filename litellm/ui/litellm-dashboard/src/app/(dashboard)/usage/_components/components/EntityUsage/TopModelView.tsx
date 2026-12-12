@@ -1,4 +1,5 @@
 import { BarChart } from "@/components/shared/charts";
+import { BRAND_CHART_COLOR } from "@/components/shared/charts/colors";
 import { DataTable } from "@/components/shared/DataTable";
 import { MoneyCell } from "@/components/shared/table_cells";
 import { ProviderLogo } from "@/components/molecules/models/ProviderLogo";
@@ -33,7 +34,7 @@ const VIEW_OPTIONS = [
   { value: "chart", labelKey: "usage.topModelView.viewOptions.chart" },
 ] as const satisfies readonly { value: ViewMode; labelKey: ParseKeys }[];
 
-const BAR_COLOR = "#2b3fd6";
+const BAR_COLOR = BRAND_CHART_COLOR;
 const QUIET_HEADER = { headerClassName: "font-normal" };
 
 function ModelName({ name }: { name: string | undefined }) {

@@ -187,11 +187,11 @@
   --border: #e2e0dc;
   --input: #86847f;
   --ring: #a85400;
-  --chart-1: #ff8200;
+  --chart-1: #a85400;
   --chart-2: #3c3c3b;
   --chart-3: #760b20;
-  --chart-4: #ffa95c;
-  --chart-5: #878787;
+  --chart-4: #6b7a1f;
+  --chart-5: #2f6f8f;
   --sidebar: #f7f6f4;
   --sidebar-foreground: #202020;
   --sidebar-primary: #a85400;
@@ -270,10 +270,10 @@
   --input: #7a7975;
   --ring: #ffa95c;
   --chart-1: #ff8200;
-  --chart-2: #dcc7a4;
+  --chart-2: #a7a6a2;
   --chart-3: #ff7b7f;
-  --chart-4: #ffa95c;
-  --chart-5: #878787;
+  --chart-4: #b5c24a;
+  --chart-5: #7fb8d6;
   --sidebar: #171717;
   --sidebar-foreground: #f4f3f1;
   --sidebar-primary: #ff8200;

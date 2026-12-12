@@ -23,9 +23,17 @@ export const CHART_COLOR_HEX = {
   rose: "#f43f5e",
 } as const;
 
-export type ChartColor = keyof typeof CHART_COLOR_HEX | `#${string}`;
+export type ChartColor = keyof typeof CHART_COLOR_HEX | `#${string}` | `var(--chart-${1 | 2 | 3 | 4 | 5})`;
+
+export const BRAND_CHART_COLOR = "var(--chart-1)" satisfies ChartColor;
+export const ALERT_CHART_COLOR = "var(--chart-3)" satisfies ChartColor;
 
 export const DEFAULT_COLOR_CYCLE: readonly ChartColor[] = [
+  "var(--chart-1)",
+  "var(--chart-2)",
+  "var(--chart-3)",
+  "var(--chart-4)",
+  "var(--chart-5)",
   "blue",
   "cyan",
   "sky",

@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { BRAND_CHART_COLOR } from "@/components/shared/charts/colors";
 import { useTranslation } from "react-i18next";
 
 import { cn } from "@/lib/cva.config";
@@ -8,7 +9,7 @@ import { PANEL_INSET_X, Sparkline, Stat } from "../overview/Primitives";
 import { formatCompact, formatCompactUsd } from "../overview/overviewData";
 import type { PromptCachingAnalytics } from "./promptCachingData";
 
-const BRAND = "#2b3fd6";
+const BRAND = BRAND_CHART_COLOR;
 
 function StatCell({ children, trend }: { children: React.ReactNode; trend?: React.ReactNode }) {
   return (

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useMemo, useRef, useState } from "react";
+import { ALERT_CHART_COLOR, BRAND_CHART_COLOR } from "@/components/shared/charts/colors";
 import { GripVertical } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
@@ -15,8 +16,8 @@ export enum BarMetric {
   EstimatedMissedSavings = "estMissedSavings",
 }
 
-const BRAND = "#2b3fd6";
-const ALERT_RED = "#ef4444";
+const BRAND = BRAND_CHART_COLOR;
+const ALERT_RED = ALERT_CHART_COLOR;
 const ALERT_AMBER = "#f59e0b";
 const MIN_THRESHOLD = 5;
 const MAX_THRESHOLD = 80;

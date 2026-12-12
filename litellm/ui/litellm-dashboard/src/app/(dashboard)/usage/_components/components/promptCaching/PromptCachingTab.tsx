@@ -55,7 +55,7 @@ const ALERT_RED = "#ef4444";
 const getHitRateBarColor = (row: ModelPromptCachingRow): string => {
   if (row.isLow) return "bg-destructive";
   if (row.isRegression) return "bg-amber-500";
-  return "bg-[#2b3fd6]";
+  return "bg-chart-1";
 };
 
 const getHitRateLabelTone = (row: ModelPromptCachingRow): string => {
