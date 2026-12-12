@@ -7,6 +7,8 @@ description: Roteia pedidos de trabalho no NetGuard (/root/NetGuard) para as ski
 
 O `netguard` é um roteador fino. Carregue a skill escolhida com a Skill tool e siga o contrato dela. Não copie o procedimento dela aqui e não carregue todas as skills.
 
+**Regra obrigatória — card e PR:** toda mudança no repositório tem um card do Linear (time `CM`) e entra na `main` só por PR. A branch se chama exatamente como o card (`CM-123`). Sem card, crie ou peça um antes de editar. O GitHub recusa o merge de PR cuja branch não segue esse nome (workflow `linear-branch-name` + ruleset da `main`).
+
 ## Fluxo
 
 ```mermaid
