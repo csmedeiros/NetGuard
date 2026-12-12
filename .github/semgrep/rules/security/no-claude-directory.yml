@@ -11,6 +11,10 @@ rules:
       include:
         - "/.claude/**"
         - "/.claude/*"
+      exclude:
+        - "/.claude/skills/**"
+        - "/.claude/hooks/**"
+        - "/.claude/settings.json"
     pattern-regex: '[\s\S]+'
     metadata:
       category: security
