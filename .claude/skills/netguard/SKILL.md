@@ -19,10 +19,3 @@ Toda exploração usa o codegraph; as skills abaixo exigem isso. Carregue `netgu
 | Qual classe atende o provider Y / dispatch por string | `netguard-dispatch` |
 | Fluxo A→B, impacto de uma mudança | `netguard-flows` |
 | Testes de X, por que está assim, código morto, chave de dict | `netguard-maintenance` |
-
-## Demais tarefas
-
-| Tarefa | Skill |
-|---|---|
-| Testar guardrail do CodeMax com histórico real | `codemax-guardrail-replay-test` |
-| Publicar release do CodeMax | `codemax-release` |
