@@ -24,16 +24,5 @@ Toda exploração usa o codegraph; as skills abaixo exigem isso. Carregue `netgu
 
 | Tarefa | Skill |
 |---|---|
-| Bug difícil, regressão de performance | `mattpocock-skills:diagnosing-bugs` |
-| Feature ou fix test-first | `mattpocock-skills:tdd` |
-| Desenhar interface de módulo, seams | `mattpocock-skills:codebase-design` |
-| Revisar bugs na branch / PR | `code-review` |
-| Revisar padrões + spec | `mattpocock-skills:code-review` |
-| Limpeza de código alterado | `simplify` |
-| Escrever corpo de PR | `mattpocock-skills:pr` |
-| Conflito de merge/rebase | `mattpocock-skills:resolving-merge-conflicts` |
-| Rodar o proxy/app para ver a mudança | `run` |
 | Testar guardrail do CodeMax com histórico real | `codemax-guardrail-replay-test` |
 | Publicar release do CodeMax | `codemax-release` |
-| Evals | `evals-start` |
-| Criar ou editar uma skill | `mattpocock-skills:writing-for-agents` |
