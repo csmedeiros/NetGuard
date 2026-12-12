@@ -38,7 +38,7 @@ export default function RootLayout({
     <html lang="en" className={`${barlow.variable} ${sora.variable}`} suppressHydrationWarning>
       <body className={barlow.className}>
         <I18nProvider>
-          <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+          <ThemeProvider attribute="class" defaultTheme="dark" enableSystem disableTransitionOnChange>
             <NuqsAdapter>
               <ReactQueryProvider>
                 <DashboardMode>

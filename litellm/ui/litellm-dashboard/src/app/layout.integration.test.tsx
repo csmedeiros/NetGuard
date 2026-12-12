@@ -27,7 +27,8 @@ afterEach(() => {
 describe("root layout theme", () => {
   it.each([
     { systemDark: true, saved: null, expected: "dark" },
-    { systemDark: false, saved: null, expected: "light" },
+    { systemDark: false, saved: null, expected: "dark" },
+    { systemDark: false, saved: "system", expected: "light" },
     { systemDark: true, saved: "light", expected: "light" },
     { systemDark: false, saved: "dark", expected: "dark" },
     { systemDark: true, saved: "system", expected: "dark" },

@@ -61,6 +61,17 @@ function rgb(hex: string): string {
 test.describe("Netcenter Cyber visual identity", () => {
   test.use({ storageState: ADMIN_STORAGE_PATH });
 
+  test("opens in the dark Netcenter theme when no theme was chosen", async ({
+    page,
+  }) => {
+    await page.goto("/ui");
+    await expect(page.getByRole("complementary")).toBeVisible();
+    await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+    expect(await rootToken(page, "--primary")).toBe(
+      rgb(BRAND_TOKENS.dark["--primary"]),
+    );
+  });
+
   for (const theme of ["light", "dark"] as const) {
     test(`applies the ${theme} brand tokens`, async ({ page }) => {
       await openWithTheme(page, theme, "/ui");
