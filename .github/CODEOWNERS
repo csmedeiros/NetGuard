@@ -15,6 +15,3 @@
 /litellm/proxy/schema.prisma @kerry-berri @narmstrong-berri @yujonglee-berri
 /litellm/proxy-extras/litellm_proxy_extras/schema.prisma @kerry-berri @narmstrong-berri @yujonglee-berri
 /litellm/proxy-extras/litellm_proxy_extras/migrations/ @kerry-berri @narmstrong-berri @yujonglee-berri
-
-# NetGuard: configuração de agentes (skills, hooks, settings) exige aprovação do dono.
-/.claude/ @csmedeiros
