@@ -1,0 +1,9 @@
+#!/bin/bash
+HERE="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+VENV="${CODEGRAPH_VENV:-$HERE/.venv}"
+if [ ! -x "$VENV/bin/python" ]; then
+  uv venv --quiet --python 3.12 "$VENV" >&2
+  uv pip install --quiet --python "$VENV/bin/python" -r "$HERE/requirements.txt" >&2
+fi
+export PYTHONPATH="$HERE${PYTHONPATH:+:$PYTHONPATH}"
+exec "$VENV/bin/python" -m codegraph "$@"
