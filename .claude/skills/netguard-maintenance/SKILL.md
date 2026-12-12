@@ -1,3 +1,8 @@
+---
+name: netguard-maintenance
+description: Manutenção no NetGuard: testes que cobrem um símbolo, histórico (por que o código está assim), confirmação de código morto e dataflow por chave de dict/metadata.
+---
+
 # Ramos de manutenção: testes, histórico, código morto, dataflow
 
 Nenhum destes está no grafo (testes e strings ficam fora do índice); o grafo só ajuda a fechar a resposta.
@@ -20,3 +25,5 @@ Nenhum destes está no grafo (testes e strings ficam fora do índice); o grafo s
 1. `rg -n "\[['\"]<chave>['\"]\]|\.get\(['\"]<chave>['\"]|<chave>=" litellm --glob '!**/tests/**'`.
 2. Separe escritas (`[...] =`, `setdefault`, `update(`, kwargs) de leituras; nomeie a função de cada uma com `file_outline`.
 3. Para ligar escrita → leitura, use `trace_path` entre as funções encontradas.
+
+Regras gerais de exploração (codegraph obrigatório, conferir nas duas fontes) estão na skill `netguard-explore`.
