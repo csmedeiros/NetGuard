@@ -176,3 +176,82 @@ def test_commit_msg_uses_first_non_comment_line(tmp_path):
         check=False,
     )
     assert result.returncode == 0, result.stderr
+
+
+# ----- pre-push -------------------------------------------------------------
+
+_PRE_PUSH_HOOK = _HOOKS_DIR / "pre-push"
+_GIT_ENV = {
+    **os.environ,
+    "GIT_AUTHOR_NAME": "t",
+    "GIT_AUTHOR_EMAIL": "t@example.com",
+    "GIT_COMMITTER_NAME": "t",
+    "GIT_COMMITTER_EMAIL": "t@example.com",
+}
+
+
+def _git(cwd: Path, *args: str) -> str:
+    return subprocess.run(
+        ["git", *args], cwd=cwd, env=_GIT_ENV, capture_output=True, text=True, check=True
+    ).stdout.strip()
+
+
+def _commit(repo: Path, name: str) -> None:
+    (repo / name).write_text(name)
+    _git(repo, "add", name)
+    _git(repo, "commit", "-q", "-m", f"chore: add {name}")
+
+
+@pytest.fixture
+def pushable_repo(tmp_path: Path) -> Path:
+    remote = tmp_path / "remote.git"
+    work = tmp_path / "work"
+    other = tmp_path / "other"
+    _git(tmp_path, "init", "-q", "--bare", "-b", "main", str(remote))
+    _git(tmp_path, "clone", "-q", str(remote), str(work))
+    _git(work, "checkout", "-q", "-b", "main")
+    _commit(work, "base")
+    _git(work, "push", "-q", "origin", "main")
+    _git(tmp_path, "clone", "-q", str(remote), str(other))
+    _git(work, "checkout", "-q", "-b", "feature")
+    _commit(work, "feature")
+    _commit(other, "advance_main")
+    _git(other, "push", "-q", "origin", "main")
+    return work
+
+
+def _run_pre_push(repo: Path, ref: str, sha: str) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        ["bash", str(_PRE_PUSH_HOOK), "origin"],
+        cwd=repo,
+        env=_GIT_ENV,
+        input=f"{ref} {sha} refs/heads/feature {'0' * 40}\n",
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+def test_pre_push_rejects_branch_behind_remote_main(pushable_repo):
+    result = _run_pre_push(pushable_repo, "refs/heads/feature", _git(pushable_repo, "rev-parse", "HEAD"))
+    assert result.returncode != 0
+    assert "behind origin/main" in result.stderr
+
+
+def test_pre_push_accepts_branch_containing_remote_main(pushable_repo):
+    _git(pushable_repo, "fetch", "-q", "origin", "main")
+    _git(pushable_repo, "merge", "-q", "--no-edit", "origin/main")
+    result = _run_pre_push(pushable_repo, "refs/heads/feature", _git(pushable_repo, "rev-parse", "HEAD"))
+    assert result.returncode == 0, result.stderr
+
+
+def test_pre_push_allows_branch_deletion_even_when_behind(pushable_repo):
+    result = _run_pre_push(pushable_repo, "(delete)", "0" * 40)
+    assert result.returncode == 0, result.stderr
+
+
+def test_pre_push_rejects_when_remote_main_cannot_be_fetched(pushable_repo):
+    _git(pushable_repo, "remote", "set-url", "origin", str(pushable_repo / "missing.git"))
+    result = _run_pre_push(pushable_repo, "refs/heads/feature", _git(pushable_repo, "rev-parse", "HEAD"))
+    assert result.returncode != 0
+    assert "could not fetch" in result.stderr

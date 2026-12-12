@@ -31,7 +31,7 @@ cat <<EOF
   core.hooksPath = litellm/scripts/githooks
   active hooks:  $(ls "$hooks_dir" | tr '\n' ' ')
 
-These hooks enforce Conventional Commits.
+These hooks enforce Conventional Commits and require a push to include the remote main.
 Bypass with --no-verify when you need to (e.g. for emergency hotfixes).
 
 The CI-equivalent lint is deliberately not installed as an auto-firing hook
