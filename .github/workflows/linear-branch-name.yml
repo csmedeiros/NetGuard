@@ -15,7 +15,7 @@ jobs:
         env:
           HEAD_REF: ${{ github.head_ref }}
         run: |
-          if [[ "$HEAD_REF" =~ ^[Cc][Mm]-[0-9]+$ ]]; then
+          if [[ "$HEAD_REF" =~ ^CM-[0-9]+$ ]]; then
             echo "OK: $HEAD_REF"
           else
             echo "::error::Branch '$HEAD_REF' must be named exactly after a Linear card, e.g. CM-123."
