@@ -1,6 +1,6 @@
 ---
 name: netguard
-description: Roteia pedidos de trabalho no NetGuard (/root/NetGuard) para as skills netguard-* de exploração de codebase. Infere a rota pelo pedido e pelo contexto, pergunta só o que falta para decidir, carrega a skill escolhida sem copiar o procedimento dela e reporta capacidades indisponíveis sem fingir executá-las. Use no início de qualquer tarefa neste repositório, inclusive qualquer pergunta sobre o código.
+description: Roteia pedidos de trabalho no NetGuard (/root/NetGuard) para as skills netguard-* de exploração de codebase e de milestone. Infere a rota pelo pedido e pelo contexto, pergunta só o que falta para decidir, carrega a skill escolhida sem copiar o procedimento dela e reporta capacidades indisponíveis sem fingir executá-las. Use no início de qualquer tarefa neste repositório, inclusive qualquer pergunta sobre o código.
 ---
 
 # NetGuard — roteador
@@ -23,6 +23,10 @@ flowchart TD
   ROUTE -->|provider ou dispatch por string| DIS[netguard-dispatch]
   ROUTE -->|fluxo A para B, impacto| FLO[netguard-flows]
   ROUTE -->|testes, histórico, código morto, chave de dict| MAN[netguard-maintenance]
+  ROUTE -->|planejar milestone, PoC, quebrar demanda grande| PLAN[netguard-milestone-plan]
+  ROUTE -->|executar ou continuar milestone| AUTO[netguard-autopilot]
+  PLAN --> EXP
+  AUTO --> EXP
   UI --> EXP
   LIT --> EXP
   DIS --> EXP
@@ -50,6 +54,8 @@ flowchart TD
 | Qual classe atende o provider Y, dispatch por string | `netguard-dispatch` + `netguard-explore` | Somente leitura. Resolve a classe na definição, não no re-export |
 | Fluxo A para B, impacto de uma mudança | `netguard-flows` + `netguard-explore` | Somente leitura. Medir impacto não autoriza a mudança |
 | Testes de X, por que está assim, código morto, chave de dict | `netguard-maintenance` + `netguard-explore` | Somente leitura. Código morto só se as duas fontes vierem vazias |
+| Planejar um milestone, validar conceito com PoC, quebrar demanda grande em entregas | `netguard-milestone-plan` + `netguard-explore` | Só planeja e escreve cards. Não executa nem cria projeto |
+| Executar ou continuar um milestone planejado | `netguard-autopilot` + `netguard-explore` | Só sobre milestone com plano pronto. Nunca faz merge na `main` |
 
 ## Disponibilidade
 
@@ -64,4 +70,6 @@ A tabela acima é o único índice de capacidades do roteador. Confirme que a sk
 - "Quem trata `custom_llm_provider=bedrock` no embedding?" -> `netguard-dispatch`.
 - "Essa função ainda é usada?" -> `netguard-maintenance` (código morto).
 - "Por que esse retry foi adicionado?" -> `netguard-maintenance` (histórico).
+- "Quero entregar o rate limit por team em duas etapas" -> `netguard-milestone-plan`.
+- "Toca o M1" ou "continua o milestone" -> `netguard-autopilot`.
 - "Corrija esse bug" -> sem rota de entrega neste roteador. Explore com a rota adequada e reporte que a correção fica fora dele.
