@@ -1171,7 +1171,7 @@ describe("EntityUsage", () => {
 
     const segments = screen.getAllByTestId("provider-share-segment");
     expect(segments).toHaveLength(1);
-    expect(segments[0]).toHaveStyle({ backgroundColor: "rgb(236, 72, 153)" });
+    expect(segments[0]).toHaveStyle({ backgroundColor: "var(--chart-1)" });
     expect(screen.getByTestId("provider-spend-total")).toHaveTextContent("$100.50");
   });
 

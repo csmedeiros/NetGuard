@@ -223,8 +223,8 @@ describe("SpendByProvider", () => {
     expect(segments).toHaveLength(2);
     // anthropic ($200.75) outranks openai ($150.50), so it takes the first palette color.
     expect(segments.map((segment) => segment.getAttribute("title"))).toEqual(["anthropic · 57.2%", "openai · 42.8%"]);
-    expect(segments[0]).toHaveStyle({ backgroundColor: "rgb(236, 72, 153)" });
-    expect(segments[1]).toHaveStyle({ backgroundColor: "rgb(168, 85, 247)" });
+    expect(segments[0]).toHaveStyle({ backgroundColor: "var(--chart-1)" });
+    expect(segments[1]).toHaveStyle({ backgroundColor: "var(--chart-2)" });
     expect(screen.getByTestId("provider-spend-total")).toHaveTextContent("$351.25");
   });
 

@@ -192,6 +192,11 @@
   --chart-3: #760b20;
   --chart-4: #6b7a1f;
   --chart-5: #2f6f8f;
+  --chart-6: #673b1e;
+  --chart-7: #2c9641;
+  --chart-8: #1e672c;
+  --chart-9: #148f8f;
+  --chart-10: #14458f;
   --sidebar: #f7f6f4;
   --sidebar-foreground: #202020;
   --sidebar-primary: #a85400;
@@ -274,6 +279,11 @@
   --chart-3: #ff7b7f;
   --chart-4: #b5c24a;
   --chart-5: #7fb8d6;
+  --chart-6: #f0b994;
+  --chart-7: #a6f094;
+  --chart-8: #70ebd2;
+  --chart-9: #4c8ae6;
+  --chart-10: #8970eb;
   --sidebar: #171717;
   --sidebar-foreground: #f4f3f1;
   --sidebar-primary: #ff8200;
@@ -398,6 +408,11 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
+  --color-chart-6: var(--chart-6);
+  --color-chart-7: var(--chart-7);
+  --color-chart-8: var(--chart-8);
+  --color-chart-9: var(--chart-9);
+  --color-chart-10: var(--chart-10);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);

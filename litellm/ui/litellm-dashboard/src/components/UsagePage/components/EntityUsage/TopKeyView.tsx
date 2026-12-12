@@ -1,4 +1,5 @@
 import useAuthorized from "@/app/(dashboard)/hooks/useAuthorized";
+import { BRAND_CHART_COLOR } from "@/components/shared/charts/colors";
 import { BarChart } from "@/components/shared/charts";
 import { DataTable } from "@/components/shared/DataTable";
 import { IdCell, MoneyCell } from "@/components/shared/table_cells";
@@ -25,7 +26,7 @@ const VIEW_OPTIONS = [
   { value: "chart", labelKey: "usage.topKeys.viewOptions.chart" },
 ] as const satisfies readonly { value: ViewMode; labelKey: ParseKeys }[];
 
-const BAR_COLOR = "#2b3fd6";
+const BAR_COLOR = BRAND_CHART_COLOR;
 const QUIET_HEADER = { headerClassName: "font-normal" };
 
 export interface TopKeyItem {

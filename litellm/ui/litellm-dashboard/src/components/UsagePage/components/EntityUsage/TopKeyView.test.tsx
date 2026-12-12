@@ -202,7 +202,7 @@ describe("TopKeyView", () => {
     expect(chartViewButton).toBeChecked();
   });
 
-  it("renders brand-blue bars with truncated aliases in chart view and opens the key info modal on bar click", async () => {
+  it("renders brand bars with truncated aliases in chart view and opens the key info modal on bar click", async () => {
     const mockKeyInfo = { key: "info" };
     const mockTransformedData = { transformed: "data" } as unknown as KeyResponse;
     mockKeyInfoV1Call.mockResolvedValue(mockKeyInfo);
@@ -227,7 +227,7 @@ describe("TopKeyView", () => {
 
     const bars = chartBars(container);
     expect(bars).toHaveLength(1);
-    expect(bars[0]).toHaveAttribute("fill", "#2b3fd6");
+    expect(bars[0]).toHaveAttribute("fill", "var(--chart-1)");
     expect(screen.getAllByText("A Very Lon...").length).toBeGreaterThan(0);
 
     fireEvent.click(bars[0]);

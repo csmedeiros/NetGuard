@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { ALERT_CHART_COLOR } from "@/components/shared/charts/colors";
 import { AlertTriangle, ArrowDown, ArrowUp, ArrowUpDown, Search, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { CartesianGrid, Line, LineChart, ReferenceArea, ReferenceLine, XAxis, YAxis } from "recharts";
@@ -50,7 +51,7 @@ enum SortDir {
   Descending = "desc",
 }
 
-const ALERT_RED = "#ef4444";
+const ALERT_RED = ALERT_CHART_COLOR;
 
 const getHitRateBarColor = (row: ModelPromptCachingRow): string => {
   if (row.isLow) return "bg-destructive";
