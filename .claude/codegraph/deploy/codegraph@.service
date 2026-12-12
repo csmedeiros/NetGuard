@@ -2,15 +2,15 @@
 #   systemctl enable --now codegraph@NetGuard
 # Os jobs rodam como subprocessos deste serviço e herdam os mesmos limites de cgroup.
 [Unit]
-Description=codegraph (TypeScript): indexação automática da UI de /root/%i em grafo de conhecimento
+Description=codegraph: indexação automática de /root/%i em grafo de conhecimento
 After=local-fs.target
 
 [Service]
 Type=simple
-WorkingDirectory=/root/NetGuard/tools/codegraph
-EnvironmentFile=/root/NetGuard/tools/codegraph/deploy/%i.ts.env
+WorkingDirectory=/root/NetGuard/.claude/codegraph
+Environment=CODEGRAPH_REPO=/root/%i
 Environment=PYTHONUNBUFFERED=1
-ExecStart=/root/NetGuard/tools/codegraph/bin/codegraph watch
+ExecStart=/root/NetGuard/.claude/codegraph/bin/codegraph watch
 Restart=on-failure
 RestartSec=10
 

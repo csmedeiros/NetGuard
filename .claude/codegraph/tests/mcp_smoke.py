@@ -7,7 +7,7 @@ import time
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
-ROOT = "/root/NetGuard/tools/codegraph"
+ROOT = "/root/NetGuard/.claude/codegraph"
 
 
 async def main() -> int:

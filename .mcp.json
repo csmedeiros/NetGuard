@@ -2,7 +2,7 @@
   "mcpServers": {
     "codegraph": {
       "type": "stdio",
-      "command": "${CLAUDE_PROJECT_DIR}/tools/codegraph/bin/codegraph",
+      "command": "${CLAUDE_PROJECT_DIR}/.claude/codegraph/bin/codegraph",
       "args": ["mcp"],
       "env": {
         "CODEGRAPH_REPO": "${CLAUDE_PROJECT_DIR}"
@@ -10,7 +10,7 @@
     },
     "codegraph-ui": {
       "type": "stdio",
-      "command": "${CLAUDE_PROJECT_DIR}/tools/codegraph/bin/codegraph",
+      "command": "${CLAUDE_PROJECT_DIR}/.claude/codegraph/bin/codegraph",
       "args": ["mcp"],
       "env": {
         "CODEGRAPH_LANG": "ts",
