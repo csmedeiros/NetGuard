@@ -1,6 +1,6 @@
 ---
 name: netguard
-description: Roteia pedidos de trabalho no NetGuard (/root/NetGuard) para as skills netguard-* de exploração de codebase e de milestone. Infere a rota pelo pedido e pelo contexto, pergunta só o que falta para decidir, carrega a skill escolhida sem copiar o procedimento dela e reporta capacidades indisponíveis sem fingir executá-las. Use no início de qualquer tarefa neste repositório, inclusive qualquer pergunta sobre o código.
+description: Roteia pedidos de trabalho no NetGuard (/root/NetGuard) para as skills netguard-* de exploração de codebase, de milestone e de criação de skills. Infere a rota pelo pedido e pelo contexto, pergunta só o que falta para decidir, carrega a skill escolhida sem copiar o procedimento dela e reporta capacidades indisponíveis sem fingir executá-las. Use no início de qualquer tarefa neste repositório, inclusive qualquer pergunta sobre o código.
 ---
 
 # NetGuard — roteador
@@ -27,6 +27,7 @@ flowchart TD
   ROUTE -->|testes, histórico, código morto, chave de dict| MAN[netguard-maintenance]
   ROUTE -->|planejar milestone, PoC, quebrar demanda grande| PLAN[netguard-milestone-plan]
   ROUTE -->|executar ou continuar milestone| AUTO[netguard-autopilot]
+  ROUTE -->|criar ou alterar skill do NetGuard| SKL[netguard-skill-create]
   PLAN --> EXP
   AUTO --> EXP
   UI --> EXP
@@ -58,6 +59,7 @@ flowchart TD
 | Testes de X, por que está assim, código morto, chave de dict | `netguard-maintenance` + `netguard-explore` | Somente leitura. Código morto só se as duas fontes vierem vazias |
 | Planejar um milestone, validar conceito com PoC, quebrar demanda grande em entregas | `netguard-milestone-plan` + `netguard-explore` | Só planeja e escreve cards. Não executa nem cria projeto |
 | Executar ou continuar um milestone planejado | `netguard-autopilot` + `netguard-explore` | Só sobre milestone com plano pronto. Nunca faz merge na `main` |
+| Criar ou alterar uma skill do NetGuard | `netguard-skill-create` | Só escreve em `.claude/skills/` do repo NetGuard e registra a rota aqui |
 
 ## Disponibilidade
 
@@ -74,4 +76,5 @@ A tabela acima é o único índice de capacidades do roteador. Confirme que a sk
 - "Por que esse retry foi adicionado?" -> `netguard-maintenance` (histórico).
 - "Quero entregar o rate limit por team em duas etapas" -> `netguard-milestone-plan`.
 - "Toca o M1" ou "continua o milestone" -> `netguard-autopilot`.
+- "Cria uma skill para medir performance" -> `netguard-skill-create`.
 - "Corrija esse bug" -> sem rota de entrega neste roteador. Explore com a rota adequada e reporte que a correção fica fora dele.
