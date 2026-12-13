@@ -17,7 +17,7 @@ from litellm.proxy.guardrails.dlp_events_endpoints import (
     caller_team_scope,
     events_where,
     list_dlp_events,
-    raise_public,
+    as_http_error,
     resolve_team_filter,
     resolve_window,
 )
@@ -160,7 +160,7 @@ async def test_pages_split_results_while_total_counts_all_matches() -> None:
 
 
 def test_errors_map_to_400_and_403() -> None:
-    bad, forbidden = raise_public(BadRequest("x")), raise_public(Forbidden("y"))
+    bad, forbidden = as_http_error(BadRequest("x")), as_http_error(Forbidden("y"))
     assert isinstance(bad, HTTPException) and bad.status_code == 400
     assert forbidden.status_code == 403
 
@@ -176,6 +176,7 @@ def test_route_rejects_page_size_over_100_and_non_member_team() -> None:
         client = TestClient(app)
         assert client.get("/dlp/events", params={"page_size": 101}).status_code == 422
         assert client.get("/dlp/events", params={"team_id": "t9"}).status_code == 403
+        assert client.get("/dlp/events", params={"team_id": ""}).status_code == 200
         assert (
             client.get("/dlp/events", params={"start_date": "2026-01-01", "end_date": "2026-03-01"}).status_code == 400
         )

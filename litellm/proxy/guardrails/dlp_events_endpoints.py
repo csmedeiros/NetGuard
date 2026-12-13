@@ -162,7 +162,7 @@ async def caller_team_scope(
     return Teams(frozenset((*key_team, *(await member_teams(auth)))))
 
 
-def raise_public(error: DLPQueryError) -> HTTPException:
+def as_http_error(error: DLPQueryError) -> HTTPException:
     match error:
         case BadRequest(detail=detail):
             return HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=detail)
@@ -173,7 +173,6 @@ def raise_public(error: DLPQueryError) -> HTTPException:
 @router.get(
     "/dlp/events",
     tags=["Guardrails"],
-    dependencies=[Depends(user_api_key_auth)],
     response_model=DLPEventsResponse,
 )
 async def dlp_events(
@@ -193,10 +192,12 @@ async def dlp_events(
 
     window: Final = resolve_window(start_date, end_date, datetime.now(timezone.utc).date())
     if isinstance(window, BadRequest):
-        raise raise_public(window)
-    team_filter: Final = resolve_team_filter(await caller_team_scope(user_api_key_dict, get_user_team_ids), team_id)
+        raise as_http_error(window)
+    team_filter: Final = resolve_team_filter(
+        await caller_team_scope(user_api_key_dict, get_user_team_ids), team_id or None
+    )
     if isinstance(team_filter, Forbidden):
-        raise raise_public(team_filter)
+        raise as_http_error(team_filter)
     if prisma_client is None:
         return DLPEventsResponse(events=(), total=0, page=page, page_size=page_size)
     return await list_dlp_events(
