@@ -1,3 +1,4 @@
+import json
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -215,10 +216,12 @@ class FakeDb:
 
     async def query_raw(self, query: str, *args: object) -> Sequence[Mapping[str, object]]:
         self.calls.append((query, args))
-        if "GROUP BY action" in query:
-            return ({"key": "route", "count": 6}, {"key": "block", "count": 2})
-        if "to_char" in query:
-            return ({"day": "2026-12-12", "action": "route", "count": 6},)
+        if "width_bucket" in query:
+            return (
+                {"bucket": 1, "action": "block", "count": 2},
+                {"bucket": 6, "action": "route", "count": 4},
+                {"bucket": 7, "action": "route", "count": 2},
+            )
         if "GROUP BY team_id" in query:
             return ({"key": "t1", "count": 8},)
         if "unnest" in query:
@@ -240,8 +243,25 @@ async def test_overview_derives_total_and_share_and_queries_the_previous_window_
     assert [r.key for r in overview.by_rule] == ["br_cpf", "email"]
     previous_args = next(args for q, args in db.calls if "SELECT NULL" in q)
     assert previous_args == ("2026-11-30T03:00:00", "2026-12-07T03:00:00", '["t1"]')
-    trend_args = next(args for q, args in db.calls if "to_char" in q)
-    assert trend_args == ("2026-12-07T03:00:00", "2026-12-14T03:00:00", '["t1"]', "America/Sao_Paulo")
+    assert [(p.day, p.action, p.count) for p in overview.trend] == [
+        ("2026-12-07", "block", 2),
+        ("2026-12-12", "route", 4),
+        ("2026-12-13", "route", 2),
+    ]
+
+
+@pytest.mark.asyncio
+async def test_trend_buckets_start_at_each_local_midnight_across_a_dst_change() -> None:
+    db = FakeDb()
+    new_york = ZoneInfo("America/New_York")
+    window = resolve_window("2027-03-13", "2027-03-19", new_york, NOW)
+    assert isinstance(window, DLPWindow)
+
+    await dlp_overview(db, window, None, new_york)
+
+    trend_args = next(args for q, args in db.calls if "width_bucket" in q)
+    assert trend_args[:2] == ("2027-03-13T05:00:00", "2027-03-20T04:00:00")
+    assert json.loads(str(trend_args[3]))[:3] == ["2027-03-13T05:00:00", "2027-03-14T05:00:00", "2027-03-15T04:00:00"]
 
 
 @pytest.mark.asyncio

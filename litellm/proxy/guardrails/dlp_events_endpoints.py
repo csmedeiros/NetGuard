@@ -113,10 +113,8 @@ class RawQueries(Protocol):
 
 
 _COUNTS: Final = TypeAdapter(tuple[DLPCount, ...])
-_TREND: Final = TypeAdapter(tuple[DLPTrendPoint, ...])
 _FROM: Final = """ FROM "LiteLLM_DLPEventLogs" WHERE "startTime" >= $1::timestamp AND "startTime" < $2::timestamp
     AND ($3::jsonb IS NULL OR team_id IN (SELECT jsonb_array_elements_text($3::jsonb))) """
-_BY_ACTION: Final = "SELECT action AS key, count(*)::int AS count" + _FROM + "GROUP BY action"
 _TOTAL: Final = "SELECT NULL AS key, count(*)::int AS count" + _FROM
 _BY_TEAM: Final = "SELECT team_id AS key, count(*)::int AS count" + _FROM + "GROUP BY team_id ORDER BY count DESC, key"
 _BY_DESTINATION: Final = (
@@ -130,11 +128,22 @@ _BY_RULE: Final = (
     + ") rules GROUP BY rule ORDER BY count DESC, key"
 )
 _TREND_SQL: Final = (
-    "SELECT to_char((\"startTime\" AT TIME ZONE 'UTC') AT TIME ZONE $4, 'YYYY-MM-DD') AS day, action,"
+    'SELECT width_bucket("startTime", (SELECT array_agg(b::timestamp ORDER BY i)'
+    + " FROM jsonb_array_elements_text($4::jsonb) WITH ORDINALITY AS t(b, i))) AS bucket, action,"
     + " count(*)::int AS count"
     + _FROM
     + "GROUP BY 1, 2 ORDER BY 1, 2"
 )
+
+
+class _TrendBucket(BaseModel):
+    model_config = ConfigDict(frozen=True)
+    bucket: int
+    action: str
+    count: int
+
+
+_BUCKETS: Final = TypeAdapter(tuple[_TrendBucket, ...])
 
 
 def _local_midnight(day: date, zone: ZoneInfo) -> datetime:
@@ -151,21 +160,33 @@ def _naive_utc(moment: datetime) -> str:
     return moment.astimezone(timezone.utc).replace(tzinfo=None).isoformat()
 
 
+def _local_days(window: DLPWindow, zone: ZoneInfo) -> tuple[date, ...]:
+    first_day: Final = window.start.astimezone(zone).date()
+    count: Final = (window.end_exclusive.astimezone(zone).date() - first_day).days
+    return tuple(first_day + timedelta(days=offset) for offset in range(count))
+
+
 async def dlp_overview(
     db: RawQueries, window: DLPWindow, team_filter: TeamFilter, zone: ZoneInfo
 ) -> DLPOverviewResponse:
     teams: Final = None if team_filter is None else json.dumps(list(team_filter))
     previous: Final = previous_window(window, zone)
     args: Final = (_naive_utc(window.start), _naive_utc(window.end_exclusive), teams)
-    by_action, prev, trend, by_team, by_rule, by_destination = await asyncio.gather(
-        db.query_raw(_BY_ACTION, *args),
+    days: Final = _local_days(window, zone)
+    day_starts: Final = json.dumps([_naive_utc(_local_midnight(day, zone)) for day in days])
+    prev, buckets, by_team, by_rule, by_destination = await asyncio.gather(
         db.query_raw(_TOTAL, _naive_utc(previous.start), _naive_utc(previous.end_exclusive), teams),
-        db.query_raw(_TREND_SQL, *args, zone.key),
+        db.query_raw(_TREND_SQL, *args, day_starts),
         db.query_raw(_BY_TEAM, *args),
         db.query_raw(_BY_RULE, *args),
         db.query_raw(_BY_DESTINATION, *args),
     )
-    totals: Final = {c.key or "": c.count for c in _COUNTS.validate_python(by_action)}
+    trend: Final = tuple(
+        DLPTrendPoint(day=days[row.bucket - 1].isoformat(), action=row.action, count=row.count)
+        for row in _BUCKETS.validate_python(buckets)
+    )
+    actions: Final = frozenset(point.action for point in trend)
+    totals: Final = {action: sum(p.count for p in trend if p.action == action) for action in sorted(actions)}
     total: Final = sum(totals.values())
     protected: Final = totals.get("route", 0) + totals.get("block", 0)
     return DLPOverviewResponse(
@@ -173,7 +194,7 @@ async def dlp_overview(
         total=total,
         protected_share=protected / total if total else 0.0,
         previous_total=sum(c.count for c in _COUNTS.validate_python(prev)),
-        trend=_TREND.validate_python(trend),
+        trend=trend,
         by_team=_COUNTS.validate_python(by_team),
         by_rule=_COUNTS.validate_python(by_rule),
         by_destination=_COUNTS.validate_python(by_destination),
