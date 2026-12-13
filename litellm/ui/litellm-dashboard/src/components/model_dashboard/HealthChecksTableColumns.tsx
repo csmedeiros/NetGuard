@@ -157,9 +157,7 @@ function RunHealthCheckButton({
         onClick={() => onRunHealthCheck(model.model_info?.id ?? "")}
         className={cn(
           "rounded-md p-2 transition-colors",
-          disabled
-            ? "cursor-not-allowed bg-muted text-muted-foreground"
-            : "text-primary hover:bg-primary/10",
+          disabled ? "cursor-not-allowed bg-muted text-muted-foreground" : "text-primary hover:bg-primary/10",
         )}
       >
         <RunButtonIcon isLoading={isLoading} hasExistingStatus={hasExistingStatus} />
