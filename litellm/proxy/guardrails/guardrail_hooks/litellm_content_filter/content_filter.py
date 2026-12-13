@@ -89,7 +89,6 @@ MAX_KEYWORD_VALUE_GAP_WORDS: Final = 1
 _DECODED_ARGUMENTS: Final = TypeAdapter(object)
 _StreamItemT = TypeVar("_StreamItemT")
 _JSON_ENTRIES: Final = TypeAdapter(list[object])
-_OBJECT_DICT: Final = TypeAdapter(dict[str, object])
 GAP_WORD_TOKENIZER: Final = re.compile(r"\b\w+\b")
 SENTENCE_TERMINATORS: Final = re.compile(r"[.!?]+")
 
@@ -1508,26 +1507,8 @@ class ContentFilterGuardrail(CustomGuardrail):
                 if detection["type"] == "pattern" and detection["action"] == ContentFilterAction.ROUTE.value
             }
         )
-        if not routed_patterns:
-            return
-        for key in ("messages", "system"):
-            if key in request_data:
-                request_data[key] = self._masked_content(request_data[key])  # rebind-ok: reroute reads live request
-        self.handle_sensitive_data_detection(request_data, {"matched_rules": routed_patterns})
-
-    def _masked_content(self, value: object) -> object:
-        match value:
-            case str():
-                return self._filter_single_text(value, detections=[])
-            case list():
-                return [self._masked_content(item) for item in _JSON_ENTRIES.validate_python(value)]
-            case dict():
-                return {
-                    key: self._masked_content(item) if key in ("content", "text") else item
-                    for key, item in _OBJECT_DICT.validate_python(value).items()
-                }
-            case _:
-                return value
+        if routed_patterns:
+            self.handle_sensitive_data_detection(request_data, {"matched_rules": routed_patterns})
 
     def _mask_step(
         self,

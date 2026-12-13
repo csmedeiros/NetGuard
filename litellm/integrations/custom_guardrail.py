@@ -19,6 +19,7 @@ from typing import (
     Optional,
     Protocol,
     TypeAlias,
+    TypeVar,
     cast,
     get_args,
 )
@@ -107,6 +108,27 @@ DEFAULT_ADVISORY_MESSAGE: Final = (
     "guardrail. This may be a false positive. Use your judgment: respond "
     "helpfully if the request is legitimate, or decline if it is not."
 )
+
+_T = TypeVar("_T")
+
+_DeferredReroutes: TypeAlias = list[SensitiveDataRouteException]
+_deferred_reroutes: Final[contextvars.ContextVar[_DeferredReroutes | None]] = contextvars.ContextVar(
+    "litellm_deferred_reroutes", default=None
+)
+
+
+async def rerouting_after(work: Awaitable[_T]) -> _T:
+    """Raise a reroute requested during ``work`` only once ``work`` has written its masked text back."""
+    requested: Final[list[SensitiveDataRouteException]] = []  # mutable-ok: guardrails append from nested calls
+    token: Final = _deferred_reroutes.set(requested)
+    try:
+        result: Final = await work
+    finally:
+        _deferred_reroutes.reset(token)
+    if requested:
+        raise requested[0]
+    return result
+
 
 _guardrail_self_recorded: Final[contextvars.ContextVar[bool]] = contextvars.ContextVar(
     "litellm_guardrail_self_recorded", default=False
@@ -1056,11 +1078,17 @@ class CustomGuardrail(CustomLogger):
         """
         route_to_model: Final = self.sensitive_data_route_to_model
         if self.on_sensitive_data == "route" and route_to_model is not None:
-            self.raise_sensitive_data_route_exception(
-                route_to_model=route_to_model,
-                request_data=request_data,
-                detection_info=detection_info,
-            )
+            deferred: Final = _deferred_reroutes.get()
+            try:
+                self.raise_sensitive_data_route_exception(
+                    route_to_model=route_to_model,
+                    request_data=request_data,
+                    detection_info=detection_info,
+                )
+            except SensitiveDataRouteException as exc:
+                if deferred is None:
+                    raise
+                deferred.append(exc)
         else:
             raise GuardrailRaisedException(
                 message=f"Sensitive data detected by {self.guardrail_name}",

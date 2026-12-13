@@ -19,7 +19,9 @@ import pytest
 from fastapi import HTTPException
 
 from litellm.exceptions import GuardrailRaisedException, SensitiveDataRouteException
+from litellm.caching.caching import DualCache
 from litellm.proxy._types import UserAPIKeyAuth
+from litellm.proxy.guardrails.guardrail_hooks.unified_guardrail.unified_guardrail import UnifiedLLMGuardrails
 
 import litellm
 from litellm.proxy.guardrails.content_filter_data import POLICY_TEMPLATES_DIR
@@ -30,7 +32,7 @@ from litellm.types.guardrails import BlockedWord, ContentFilterAction, ContentFi
 from litellm.types.proxy.guardrails.guardrail_hooks.litellm_content_filter import (
     ContentFilterCategoryConfig,
 )
-from litellm.types.utils import Choices, Message, ModelResponse
+from litellm.types.utils import CallTypesLiteral, Choices, Message, ModelResponse
 from tests._vcr_conftest_common import install_live_call_probe, record_vcr_outcome
 
 # Test cases: (sentence, expected_result, reason)
@@ -2066,10 +2068,48 @@ async def test_route_pattern_reroutes_without_session_and_reports_only_rule_name
     assert "jane.doe" not in str(exc_info.value.detection_info)
 
 
+_ROUTE_AND_MASK_PROMPT: Final = "cpf 123.456.789-09, email jane.doe@example.com"
+
+
 @pytest.mark.asyncio
-async def test_a_routed_request_still_masks_its_mask_rules_before_reaching_the_destination() -> None:
+@pytest.mark.parametrize(
+    ("call_type", "payload"),
+    [
+        ("acompletion", {"messages": [{"role": "user", "content": _ROUTE_AND_MASK_PROMPT}]}),
+        (
+            "anthropic_messages",
+            {"messages": [{"role": "user", "content": [{"type": "text", "text": _ROUTE_AND_MASK_PROMPT}]}]},
+        ),
+        (
+            "acompletion",
+            {
+                "messages": [
+                    {"role": "user", "content": "cpf 123.456.789-09"},
+                    {
+                        "role": "assistant",
+                        "content": None,
+                        "tool_calls": [
+                            {
+                                "id": "call_1",
+                                "type": "function",
+                                "function": {"name": "send", "arguments": '{"to": "jane.doe@example.com"}'},
+                            }
+                        ],
+                    },
+                ]
+            },
+        ),
+        ("aresponses", {"input": _ROUTE_AND_MASK_PROMPT}),
+        ("atext_completion", {"prompt": _ROUTE_AND_MASK_PROMPT}),
+    ],
+)
+async def test_a_routed_request_still_masks_its_mask_rules_before_reaching_the_destination(
+    call_type: CallTypesLiteral, payload: dict[str, object]
+) -> None:
     guardrail: Final = ContentFilterGuardrail(
         guardrail_name="dlp",
+        event_hook="pre_call",
+        default_on=True,
         patterns=[
             ContentFilterPattern(pattern_type="prebuilt", pattern_name="br_cpf", action=ContentFilterAction.ROUTE),
             ContentFilterPattern(pattern_type="prebuilt", pattern_name="email", action=ContentFilterAction.MASK),
@@ -2077,22 +2117,16 @@ async def test_a_routed_request_still_masks_its_mask_rules_before_reaching_the_d
         on_sensitive_data="route",
         sensitive_data_route_to_model="on-prem",
     )
-    prompt: Final = "cpf 123.456.789-09, email jane.doe@example.com"
-    request_data: Final = {
-        "model": "gpt-4",
-        "system": prompt,
-        "messages": [
-            {"role": "user", "content": prompt},
-            {"role": "user", "content": [{"type": "text", "text": prompt}]},
-        ],
-    }
+    request_data: Final = {"model": "gpt-4", "guardrail_to_apply": guardrail, **payload}
 
     with pytest.raises(SensitiveDataRouteException):
-        await guardrail.apply_guardrail(inputs={"texts": [prompt]}, request_data=request_data, input_type="request")
+        await UnifiedLLMGuardrails().async_pre_call_hook(
+            user_api_key_dict=UserAPIKeyAuth(), cache=DualCache(), data=request_data, call_type=call_type
+        )
 
-    sent: Final = json.dumps(request_data)
+    sent: Final = json.dumps({key: payload_value for key, payload_value in request_data.items() if key in payload})
     assert "jane.doe@example.com" not in sent
-    assert sent.count("123.456.789-09") == 3
+    assert "123.456.789-09" in sent
 
 
 @pytest.mark.asyncio
