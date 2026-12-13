@@ -147,7 +147,7 @@ except ImportError:
     raise ImportError("backoff is not installed. Please install it via 'pip install backoff'")
 
 from fastapi import HTTPException, status
-from pydantic import BaseModel, TypeAdapter, ValidationError
+from pydantic import BaseModel, ConfigDict, TypeAdapter, ValidationError
 
 import litellm
 import litellm.litellm_core_utils
@@ -2757,6 +2757,48 @@ async def run_hook_subscribers(
     _ = kwargs_after(raise_v2_abort(result))
 
 
+_STR_LIST: Final = TypeAdapter(list[str])
+_STR_MAP: Final = TypeAdapter(dict[str, str])
+
+
+class _KeyModelScope(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    models: tuple[str, ...]
+    aliases: Mapping[str, str] | None = None
+
+
+def _team_route_to_model(guardrail_route_to_model: str, user_api_key_dict: UserAPIKeyAuth | None) -> str:
+    """A team's `metadata.dlp_route_to_model` overrides the guardrail's destination, only if the key and team may call it."""
+    if user_api_key_dict is None or user_api_key_dict.team_id is None:
+        return guardrail_route_to_model
+    team_route: Final = (user_api_key_dict.team_metadata or {}).get("dlp_route_to_model")
+    if not isinstance(team_route, str) or not team_route:
+        return guardrail_route_to_model
+    from litellm.proxy.auth.auth_checks import can_object_call_model
+    from litellm.proxy.proxy_server import llm_router
+
+    key_scope: Final = _KeyModelScope.model_validate(user_api_key_dict, from_attributes=True)
+    team_aliases: Final = _STR_MAP.validate_python(user_api_key_dict.team_model_aliases or {})
+    can_object_call_model(
+        model=team_route,
+        llm_router=llm_router,
+        models=_STR_LIST.validate_python(user_api_key_dict.team_models),
+        team_model_aliases=team_aliases,
+        team_id=user_api_key_dict.team_id,
+        object_type="team",
+    )
+    can_object_call_model(
+        model=team_route,
+        llm_router=llm_router,
+        models=list(key_scope.models),
+        team_model_aliases=team_aliases,
+        key_model_aliases=key_scope.aliases,
+        object_type="key",
+    )
+    return team_aliases.get(team_route, team_route)
+
+
 class ProxyLogging:
     """
     Logging/Custom Handlers for proxy.
@@ -4366,12 +4408,13 @@ class ProxyLogging:
             exc.sticky_session_routing,
         )
 
+        route_to_model: Final = _team_route_to_model(exc.route_to_model, user_api_key_dict)
         if exc.sticky_session_routing and exc.session_id:
             sensitive_routing_hook: Final = self.get_proxy_hook("sensitive_data_routing")
             if isinstance(sensitive_routing_hook, PROXY_SensitiveDataRoutingHandler):
                 await sensitive_routing_hook.set_session_routing(
                     session_id=exc.session_id,
-                    model=exc.route_to_model,
+                    model=route_to_model,
                     user_api_key_dict=user_api_key_dict,
                     guardrail_name=exc.guardrail_name,
                 )
@@ -4384,7 +4427,7 @@ class ProxyLogging:
                 )
 
         original_model: Final = data.get("model")
-        data["model"] = exc.route_to_model
+        data["model"] = route_to_model
 
         metadata: Final = data.get("metadata") or {}
         metadata["sensitive_data_routing_applied"] = True
