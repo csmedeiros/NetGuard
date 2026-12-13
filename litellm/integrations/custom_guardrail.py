@@ -108,6 +108,31 @@ DEFAULT_ADVISORY_MESSAGE: Final = (
     "helpfully if the request is legitimate, or decline if it is not."
 )
 
+_DeferredReroutes: TypeAlias = list[SensitiveDataRouteException]
+_deferred_reroutes: Final[contextvars.ContextVar[_DeferredReroutes | None]] = contextvars.ContextVar(
+    "litellm_deferred_reroutes", default=None
+)
+
+
+async def rerouting_after(
+    work: Awaitable[dict[str, object]],  # mutable-ok: endpoint handlers return the request dict
+    live_request: dict[str, object],  # mutable-ok: the proxy reroutes this dict
+) -> dict[str, object]:  # mutable-ok: endpoint handlers return the request dict
+    """Raise a reroute requested during ``work`` only once its masked request is in ``live_request``."""
+    requested: Final[_DeferredReroutes] = []
+    token: Final = _deferred_reroutes.set(requested)
+    try:
+        result: Final = await work
+    finally:
+        _deferred_reroutes.reset(token)
+    if not requested:
+        return result
+    if result is not live_request:
+        live_request.clear()
+        live_request.update(result)
+    raise requested[0]
+
+
 _guardrail_self_recorded: Final[contextvars.ContextVar[bool]] = contextvars.ContextVar(
     "litellm_guardrail_self_recorded", default=False
 )
@@ -1056,11 +1081,17 @@ class CustomGuardrail(CustomLogger):
         """
         route_to_model: Final = self.sensitive_data_route_to_model
         if self.on_sensitive_data == "route" and route_to_model is not None:
-            self.raise_sensitive_data_route_exception(
-                route_to_model=route_to_model,
-                request_data=request_data,
-                detection_info=detection_info,
-            )
+            deferred: Final = _deferred_reroutes.get()
+            try:
+                self.raise_sensitive_data_route_exception(
+                    route_to_model=route_to_model,
+                    request_data=request_data,
+                    detection_info=detection_info,
+                )
+            except SensitiveDataRouteException as exc:
+                if deferred is None:
+                    raise
+                deferred.append(exc)
         else:
             raise GuardrailRaisedException(
                 message=f"Sensitive data detected by {self.guardrail_name}",
