@@ -402,7 +402,7 @@ const MCPConnect: React.FC<MCPConnectProps> = ({ accessToken, currentServerAcces
 
   const cursorTab = (
     <div className="flex w-full flex-col gap-6">
-      <div className="bg-linear-to-r from-purple-50 to-blue-50 p-6 rounded-lg border border-purple-100 dark:from-purple-950 dark:to-blue-950 dark:border-purple-900">
+      <div className="bg-linear-to-r from-purple-50 to-info/10 p-6 rounded-lg border border-purple-100 dark:from-purple-950 dark:border-purple-900">
         <div className="flex items-center gap-3 mb-3">
           <Terminal className="text-purple-600 dark:text-purple-400" size={24} />
           <h4 className="mb-0 text-xl font-semibold text-purple-900 dark:text-purple-100">

@@ -22,14 +22,14 @@ export const ToolStatus = ({ state }: { state: DynamicToolUIPart["state"] }) => 
   if (state === "output-available")
     return (
       <span className="inline-flex items-center gap-1">
-        <CheckCircleIcon aria-hidden className="size-3.5 text-green-600" />
+        <CheckCircleIcon aria-hidden className="size-3.5 text-success" />
         {t("conversationChat.toolDone")}
       </span>
     );
   if (state === "output-error" || state === "output-denied")
     return (
       <span className="inline-flex items-center gap-1">
-        <XCircleIcon aria-hidden className="size-3.5 text-red-600" />
+        <XCircleIcon aria-hidden className="size-3.5 text-destructive" />
         {t("conversationChat.toolFailed")}
       </span>
     );

@@ -61,13 +61,13 @@ const getHitRateBarColor = (row: ModelPromptCachingRow): string => {
 
 const getHitRateLabelTone = (row: ModelPromptCachingRow): string => {
   if (row.isLow) return "text-destructive";
-  if (row.isRegression) return "text-amber-600";
+  if (row.isRegression) return "text-warning";
   return "text-foreground";
 };
 
 const getDeltaTone = (row: ModelPromptCachingRow): string => {
   if (row.isRegression) return "text-destructive";
-  if (row.deltaPct !== null && row.deltaPct >= 0) return "text-emerald-600";
+  if (row.deltaPct !== null && row.deltaPct >= 0) return "text-success";
   return "text-muted-foreground";
 };
 
@@ -671,7 +671,7 @@ export default function PromptCachingTab({
                           {row.isRegression && (
                             <Badge
                               variant="outline"
-                              className="h-4 border-amber-500/40 bg-amber-500/10 px-1.5 text-[10px] text-amber-700 dark:text-amber-400"
+                              className="h-4 border-warning/40 bg-warning/10 px-1.5 text-[10px] text-warning"
                             >
                               {t("usage.pageView.promptCaching.badgeDrop")}
                             </Badge>
@@ -679,7 +679,7 @@ export default function PromptCachingTab({
                           {!row.isFlagged && row.hitRate >= 60 && (
                             <Badge
                               variant="outline"
-                              className="h-4 border-emerald-500/40 bg-emerald-500/10 px-1.5 text-[10px] text-emerald-700 dark:text-emerald-400"
+                              className="h-4 border-success/40 bg-success/10 px-1.5 text-[10px] text-success"
                             >
                               {t("usage.pageView.promptCaching.badgeHealthy")}
                             </Badge>
@@ -714,7 +714,7 @@ export default function PromptCachingTab({
                   </TableCell>
                   <TableCell className="text-right text-xs tabular-nums">{formatCompact(row.uncachedTokens)}</TableCell>
                   <TableCell className="text-right text-xs font-medium tabular-nums">
-                    <span className={(row.estMissedSavings ?? 0) >= 100 ? "text-amber-600" : "text-muted-foreground"}>
+                    <span className={(row.estMissedSavings ?? 0) >= 100 ? "text-warning" : "text-muted-foreground"}>
                       {row.estMissedSavings === null ? "—" : formatCompactUsd(row.estMissedSavings)}
                     </span>
                   </TableCell>
