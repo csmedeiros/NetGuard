@@ -407,6 +407,13 @@ const menuGroups: MenuGroup[] = [
         icon: <HeartPulse {...ICON} />,
         roles: rolesWithCapability("viewGuardrailUsage"),
       },
+      {
+        key: "dlp",
+        page: "dlp",
+        label: "shell.nav.items.dlp",
+        icon: <ShieldCheck {...ICON} />,
+        roles: [...all_admin_roles, ...internalUserRoles],
+      },
     ],
   },
   {
