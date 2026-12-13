@@ -26,6 +26,7 @@ from litellm.integrations.custom_guardrail import (
     clear_masked_entity_counts,
     guardrail_log_entries,
     guardrail_log_entries_since,
+    rerouting_after,
 )
 from litellm.integrations.custom_logger import CustomLogger
 from litellm.litellm_core_utils.api_route_to_call_types import get_call_types_for_route
@@ -335,10 +336,13 @@ class UnifiedLLMGuardrails(CustomLogger):
             scanned: Final = await scanned_request_tools(guardrail_to_apply, data, data.get("litellm_logging_obj"))  # pyright: ignore[reportUnknownArgumentType, reportUnknownMemberType]  # hook data is an untyped dict
             data |= scanned  # pyright: ignore[reportUnknownVariableType]  # hook data is an untyped dict  # rebind-ok: pre_call hooks rewrite the request dict in place
 
-        data = await endpoint_translation.process_input_messages(
-            data=data,
-            guardrail_to_apply=guardrail_to_apply,
-            litellm_logging_obj=data.get("litellm_logging_obj"),
+        data = await rerouting_after(
+            endpoint_translation.process_input_messages(
+                data=data,
+                guardrail_to_apply=guardrail_to_apply,
+                litellm_logging_obj=data.get("litellm_logging_obj"),
+            ),
+            data,  # pyright: ignore[reportUnknownArgumentType]  # hook data is an untyped dict
         )
 
         if not guardrail_to_apply.records_own_guardrail_information:

@@ -8,6 +8,7 @@ to detect and block/mask sensitive content.
 import asyncio
 import bisect
 import contextvars
+import functools
 import itertools
 import json
 import os
@@ -31,6 +32,7 @@ from litellm.constants import (
     CONTENT_FILTER_STREAMING_SCAN_CONTEXT_CHARS,
     DEFAULT_MAX_RECURSE_DEPTH,
 )
+from litellm.exceptions import GuardrailRaisedException, SensitiveDataRouteException
 from litellm.integrations.custom_guardrail import CustomGuardrail
 from litellm.litellm_core_utils.core_helpers import attribute_or_none
 from litellm.proxy._types import UserAPIKeyAuth
@@ -115,6 +117,9 @@ WORD_NUMBER_TOKEN_FINDER: Final = re.compile(rf"(?:{WORD_NUMBER_TOKEN_REGEX})", 
 _logging_only_scan_guardrail: Final[contextvars.ContextVar["ContentFilterGuardrail | None"]] = contextvars.ContextVar(
     "litellm_content_filter_logging_only_scan", default=None
 )
+_request_route_scan_guardrail: Final[contextvars.ContextVar["ContentFilterGuardrail | None"]] = contextvars.ContextVar(
+    "litellm_content_filter_request_route_scan", default=None
+)
 _logging_only_scan_would_reject: Final[contextvars.ContextVar[bool]] = contextvars.ContextVar(
     "litellm_content_filter_logging_only_scan_would_reject", default=False
 )
@@ -145,6 +150,35 @@ class _CategoryConfigView(TypedDict):
     enabled: object
     action: object
     category_file: str | None
+
+
+def _configured_hooks(event_hook: object) -> frozenset[str]:
+    match event_hook:
+        case Mode():
+            return frozenset(_hook_names(_flattened((*event_hook.tags.values(), event_hook.default))))
+        case list() | tuple():
+            return frozenset(_hook_names(_JSON_ENTRIES.validate_python(event_hook)))
+        case _:
+            return frozenset(_hook_names((event_hook,)))
+
+
+def _flattened(values: Iterable[object]) -> Iterator[object]:
+    for value in values:
+        if isinstance(value, list):
+            yield from _JSON_ENTRIES.validate_python(value)
+        else:
+            yield value
+
+
+def _hook_names(values: Iterable[object]) -> Iterator[str]:
+    for value in values:
+        match value:
+            case GuardrailEventHooks():
+                yield value.value
+            case str():
+                yield value
+            case _:
+                pass
 
 
 _STREAMED_DELTA_FIELDS: Final = ("content", "refusal")
@@ -451,6 +485,14 @@ class ContentFilterGuardrail(CustomGuardrail):
         self.compiled_patterns: list[CompiledPatternEntry] = []
         for pattern_config in normalized_patterns:
             self._add_pattern(pattern_config)
+
+        if GuardrailEventHooks.during_call.value in _configured_hooks(self.event_hook) and any(
+            p["action"] == ContentFilterAction.ROUTE for p in self.compiled_patterns
+        ):
+            raise ValueError(
+                f"ContentFilterGuardrail '{guardrail_name}': the ROUTE action needs 'pre_call' mode, "
+                "since 'during_call' sends the request to the original model before the scan ends"
+            )
 
         # Warn if using during_call with MASK action (unstable)
         if self.event_hook == GuardrailEventHooks.during_call and any(
@@ -1101,7 +1143,7 @@ class ContentFilterGuardrail(CustomGuardrail):
                 matched_text = text[start:end]
                 pattern_name = pattern_entry["pattern_name"]
                 action = pattern_entry["action"]
-                verbose_proxy_logger.debug("Pattern '%s' matched: %s...", pattern_name, matched_text[:20])
+                verbose_proxy_logger.debug("Pattern '%s' matched", pattern_name)
                 return (matched_text, pattern_name, action)
         return None
 
@@ -1360,13 +1402,16 @@ class ContentFilterGuardrail(CustomGuardrail):
         return _logging_only_scan_guardrail.get() is self
 
     def _enforces_block(self, action: ContentFilterAction) -> bool:
-        return action == ContentFilterAction.BLOCK and not self._is_logging_only_scan()
+        return action in (ContentFilterAction.BLOCK, ContentFilterAction.ROUTE) and not self._is_logging_only_scan()
+
+    def _defers_pattern_route(self, action: ContentFilterAction) -> bool:
+        return action == ContentFilterAction.ROUTE and _request_route_scan_guardrail.get() is self
 
     @staticmethod
     def _asks_to_block(detection: ContentFilterDetection) -> bool:
         if detection["type"] == "competitor_intent":
             return detection["action_hint"] in ("refuse", "reframe")
-        return detection["action"] == ContentFilterAction.BLOCK.value
+        return detection["action"] in (ContentFilterAction.BLOCK.value, ContentFilterAction.ROUTE.value)
 
     def _handle_conditional_match(
         self,
@@ -1469,7 +1514,7 @@ class ContentFilterGuardrail(CustomGuardrail):
             }
             detections.append(pattern_detection)
 
-        if self._enforces_block(action):
+        if self._enforces_block(action) and not self._defers_pattern_route(action):
             error_msg: Final = f"Content blocked: {pattern_name} pattern detected"
             verbose_proxy_logger.warning(error_msg)
             raise HTTPException(
@@ -1478,6 +1523,22 @@ class ContentFilterGuardrail(CustomGuardrail):
             )
         elif action == ContentFilterAction.MASK:
             verbose_proxy_logger.info("Masked all %s matches in content", pattern_name)
+
+    def _route_request_on_sensitive_patterns(
+        self,
+        detections: Sequence[ContentFilterDetection],
+        request_data: dict[str, object],  # mutable-ok: handle_sensitive_data_detection takes the live request dict
+    ) -> bool:
+        routed_patterns: Final = sorted(
+            {
+                detection["pattern_name"]
+                for detection in detections
+                if detection["type"] == "pattern" and detection["action"] == ContentFilterAction.ROUTE.value
+            }
+        )
+        if routed_patterns:
+            self.handle_sensitive_data_detection(request_data, {"matched_rules": routed_patterns})
+        return bool(routed_patterns)
 
     def _mask_step(
         self,
@@ -1637,6 +1698,28 @@ class ContentFilterGuardrail(CustomGuardrail):
         translating escaped '*' into '.?'.
         """
         return re.escape(keyword).replace(r"\*", ".?")
+
+    def masked_for_storage(self, text: str) -> str:
+        """Every pattern match and keyword in `text` replaced by its redaction tag, whatever the rule's action."""
+        spans: Final = _merge_redaction_spans(
+            itertools.chain.from_iterable(
+                self._rule_spans(text, index, entry) for index, entry in enumerate(self.compiled_patterns)
+            )
+        )
+        keywords: Final = (*self.blocked_words, *self.category_keywords, *self.always_block_category_keywords)
+        return functools.reduce(
+            lambda masked, keyword: re.sub(
+                self._keyword_to_regex_pattern(keyword), self.keyword_redaction_tag, masked, flags=re.IGNORECASE
+            ),
+            keywords,
+            _redacted_text(spans, self.pattern_redaction_format).render(text),
+        )
+
+    def _rule_spans(self, text: str, index: int, entry: CompiledPatternEntry) -> tuple[_RedactionSpan, ...]:
+        return tuple(
+            _RedactionSpan(start, end, index, entry["pattern_name"])
+            for start, end in self._find_pattern_spans(text, entry)
+        )
 
     def _mask_content(self, text: str, pattern_name: str) -> str:
         """
@@ -2118,6 +2201,8 @@ class ContentFilterGuardrail(CustomGuardrail):
         status: GuardrailStatus = "success"
         exception_str: str = ""
         would_reject_token: Final = _logging_only_scan_would_reject.set(False)
+        routes_request: Final = input_type == "request" and not self._is_logging_only_scan()
+        route_scan_token: Final = _request_route_scan_guardrail.set(self if routes_request else None)
 
         try:
             texts: Final = inputs.get("texts", [])
@@ -2149,11 +2234,14 @@ class ContentFilterGuardrail(CustomGuardrail):
                     request_data=request_data, detections=detections, logging_obj=logging_obj
                 )
 
+            if routes_request and self._route_request_on_sensitive_patterns(detections, request_data):
+                status = "guardrail_intervened"  # rebind-ok: a deferred reroute still counts as an intervention
+
             # Count masked entities by type
             self._count_masked_entities(detections, masked_entity_count)
 
             return inputs
-        except HTTPException:
+        except (HTTPException, SensitiveDataRouteException, GuardrailRaisedException):
             status = "guardrail_intervened"
             raise
         except Exception as e:
@@ -2161,6 +2249,7 @@ class ContentFilterGuardrail(CustomGuardrail):
             exception_str = str(e)
             raise e
         finally:
+            _request_route_scan_guardrail.reset(route_scan_token)
             would_reject: Final = _logging_only_scan_would_reject.get() or any(map(self._asks_to_block, detections))
             _logging_only_scan_would_reject.reset(would_reject_token)
             # Log guardrail information

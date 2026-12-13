@@ -21,7 +21,7 @@ from litellm.integrations.custom_guardrail import (
     CustomGuardrail,
     get_session_id_from_request_data,
 )
-from litellm.proxy._types import UserAPIKeyAuth
+from litellm.proxy._types import ProxyException, UserAPIKeyAuth
 from litellm.proxy.hooks.sensitive_data_routing import (
     DEFAULT_SENSITIVE_ROUTING_TTL,
     PROXY_SensitiveDataRoutingHandler,
@@ -280,18 +280,18 @@ class TestCustomGuardrailSensitiveDataRouting:
 
         assert exc_info.value.sticky_session_routing is True
 
-    def test_raise_sensitive_data_route_exception_missing_session(self):
-        guardrail = CustomGuardrail(guardrail_name="test")
+    def test_raise_without_session_reroutes_this_request_without_a_sticky_pin(self):
+        guardrail = CustomGuardrail(guardrail_name="test", sticky_session_routing=True)
 
-        request_data = {"model": "gpt-4"}
-
-        with pytest.raises(ValueError, match="Cannot route sensitive data without a session_id\\. Ensure") as exc_info:
+        with pytest.raises(SensitiveDataRouteException) as exc_info:
             guardrail.raise_sensitive_data_route_exception(
                 route_to_model="on-premise-model",
-                request_data=request_data,
+                request_data={"model": "gpt-4"},
             )
 
-        assert "session_id" in str(exc_info.value)
+        assert exc_info.value.route_to_model == "on-premise-model"
+        assert exc_info.value.session_id is None
+        assert exc_info.value.sticky_session_routing is False
 
     def test_handle_sensitive_data_detection_route(self):
         guardrail = CustomGuardrail(
@@ -322,24 +322,21 @@ class TestCustomGuardrailSensitiveDataRouting:
                 request_data=request_data,
             )
 
-    def test_handle_sensitive_data_detection_route_no_session_falls_back_to_block(self):
-        from litellm.exceptions import GuardrailRaisedException
-
+    def test_handle_sensitive_data_detection_route_without_session_still_reroutes(self):
         guardrail = CustomGuardrail(
             guardrail_name="test",
             on_sensitive_data="route",
             sensitive_data_route_to_model="on-premise-model",
         )
 
-        request_data = {"model": "gpt-4"}
-
-        with pytest.raises(GuardrailRaisedException) as exc_info:
+        with pytest.raises(SensitiveDataRouteException) as exc_info:
             guardrail.handle_sensitive_data_detection(
-                request_data=request_data,
+                request_data={"model": "gpt-4"},
                 detection_info={"type": "PII"},
             )
 
-        assert "session_id" in str(exc_info.value)
+        assert exc_info.value.route_to_model == "on-premise-model"
+        assert exc_info.value.sticky_session_routing is False
 
 
 class TestStickySessionRouting:
@@ -676,6 +673,107 @@ class TestProxyHandleSensitiveDataRouteException:
 
         assert result["model"] == "on-premise-model"
         assert await routing_hook._get_routed_model("sess-non-sticky", UserAPIKeyAuth(api_key="tenant-a")) is None
+
+    @pytest.mark.asyncio
+    async def test_routing_without_session_reroutes_and_writes_no_pin(self, proxy_logging):
+        recorded_pins: list[str | None] = []
+
+        class RecordingHook(PROXY_SensitiveDataRoutingHandler):
+            async def set_session_routing(self, session_id, **_kwargs):
+                recorded_pins.append(session_id)
+
+        proxy_logging.proxy_hook_mapping["sensitive_data_routing"] = RecordingHook(
+            internal_usage_cache=MockInternalUsageCache()
+        )
+        exc = SensitiveDataRouteException(
+            route_to_model="on-premise-model", session_id=None, guardrail_name="pii", sticky_session_routing=True
+        )
+
+        result = await proxy_logging._handle_sensitive_data_route_exception(exc, {"model": "gpt-4"}, None)
+
+        assert result["model"] == "on-premise-model"
+        assert result["metadata"]["sensitive_data_routing_original_model"] == "gpt-4"
+        assert recorded_pins == []
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("team_metadata", "expected_model"),
+        [
+            ({"dlp_route_to_model": "team-a-local"}, "team-a-local"),
+            ({"dlp_route_to_model": "team-b-local"}, "team-b-local"),
+            ({}, "on-premise-model"),
+            (None, "on-premise-model"),
+        ],
+    )
+    async def test_team_destination_overrides_the_guardrail_default(
+        self, proxy_logging, routing_hook, team_metadata, expected_model
+    ):
+        proxy_logging.proxy_hook_mapping["sensitive_data_routing"] = routing_hook
+        exc = SensitiveDataRouteException(
+            route_to_model="on-premise-model", session_id="sess-team", guardrail_name="pii", sticky_session_routing=True
+        )
+        key = UserAPIKeyAuth(api_key="tenant-a", team_id="team-1", team_metadata=team_metadata)
+
+        result = await proxy_logging._handle_sensitive_data_route_exception(exc, {"model": "gpt-4"}, key)
+
+        assert result["model"] == expected_model
+        assert await routing_hook._get_routed_model("sess-team", key) == expected_model
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "key_scope",
+        [
+            {"team_models": ["gpt-4", "on-premise-model"]},
+            {"team_models": ["gpt-4", "not-allowed-model"], "models": ["gpt-4"]},
+        ],
+        ids=["team-not-allowed", "key-not-allowed"],
+    )
+    async def test_team_destination_the_key_cannot_call_is_rejected_without_a_pin(
+        self, proxy_logging, routing_hook, key_scope
+    ):
+        proxy_logging.proxy_hook_mapping["sensitive_data_routing"] = routing_hook
+        exc = SensitiveDataRouteException(
+            route_to_model="on-premise-model", session_id="sess-deny", guardrail_name="pii", sticky_session_routing=True
+        )
+        key = UserAPIKeyAuth(
+            api_key="tenant-a", team_id="team-1", team_metadata={"dlp_route_to_model": "not-allowed-model"}, **key_scope
+        )
+        data = {"model": "gpt-4"}
+
+        with pytest.raises(ProxyException) as exc_info:
+            await proxy_logging._handle_sensitive_data_route_exception(exc, data, key)
+
+        assert exc_info.value.code == "403"
+        assert data["model"] == "gpt-4"
+        assert await routing_hook._get_routed_model("sess-deny", key) is None
+
+    @pytest.mark.asyncio
+    async def test_team_without_a_destination_keeps_the_guardrail_default_outside_its_models(self, proxy_logging):
+        exc = SensitiveDataRouteException(
+            route_to_model="on-premise-model", session_id=None, guardrail_name="pii", sticky_session_routing=False
+        )
+        key = UserAPIKeyAuth(api_key="tenant-a", team_id="team-1", team_models=["gpt-4"])
+
+        result = await proxy_logging._handle_sensitive_data_route_exception(exc, {"model": "gpt-4"}, key)
+
+        assert result["model"] == "on-premise-model"
+
+    @pytest.mark.asyncio
+    async def test_team_alias_destination_is_resolved(self, proxy_logging):
+        exc = SensitiveDataRouteException(
+            route_to_model="on-premise-model", session_id=None, guardrail_name="pii", sticky_session_routing=False
+        )
+        key = UserAPIKeyAuth(
+            api_key="tenant-a",
+            team_id="team-1",
+            team_models=["gpt-4", "local"],
+            team_model_aliases={"local": "ollama-llama"},
+            team_metadata={"dlp_route_to_model": "local"},
+        )
+
+        result = await proxy_logging._handle_sensitive_data_route_exception(exc, {"model": "gpt-4"}, key)
+
+        assert result["model"] == "ollama-llama"
 
     @pytest.mark.asyncio
     async def test_sticky_routing_handles_none_user_api_key_dict(self, proxy_logging, routing_hook):

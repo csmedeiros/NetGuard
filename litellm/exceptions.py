@@ -1489,7 +1489,7 @@ class SensitiveDataRouteException(Exception):
     def __init__(
         self,
         route_to_model: str,
-        session_id: str,
+        session_id: str | None,
         guardrail_name: str | None = None,
         detection_info: Mapping[str, object] | None = None,
         message: str | None = None,

@@ -108,6 +108,31 @@ DEFAULT_ADVISORY_MESSAGE: Final = (
     "helpfully if the request is legitimate, or decline if it is not."
 )
 
+_DeferredReroutes: TypeAlias = list[SensitiveDataRouteException]
+_deferred_reroutes: Final[contextvars.ContextVar[_DeferredReroutes | None]] = contextvars.ContextVar(
+    "litellm_deferred_reroutes", default=None
+)
+
+
+async def rerouting_after(
+    work: Awaitable[dict[str, object]],  # mutable-ok: endpoint handlers return the request dict
+    live_request: dict[str, object],  # mutable-ok: the proxy reroutes this dict
+) -> dict[str, object]:  # mutable-ok: endpoint handlers return the request dict
+    """Raise a reroute requested during ``work`` only once its masked request is in ``live_request``."""
+    requested: Final[_DeferredReroutes] = []
+    token: Final = _deferred_reroutes.set(requested)
+    try:
+        result: Final = await work
+    finally:
+        _deferred_reroutes.reset(token)
+    if not requested:
+        return result
+    if result is not live_request:
+        live_request.clear()
+        live_request.update(result)
+    raise requested[0]
+
+
 _guardrail_self_recorded: Final[contextvars.ContextVar[bool]] = contextvars.ContextVar(
     "litellm_guardrail_self_recorded", default=False
 )
@@ -913,18 +938,12 @@ class CustomGuardrail(CustomLogger):
             SensitiveDataRouteException: Always raises to trigger rerouting
         """
         session_id: Final = self._get_session_id_from_request_data(request_data)
-        if not session_id:
-            raise ValueError(
-                "Cannot route sensitive data without a session_id. "
-                "Ensure the request includes a session_id in metadata or headers."
-            )
-
         raise SensitiveDataRouteException(
             route_to_model=route_to_model,
             session_id=session_id,
             guardrail_name=self.guardrail_name,
             detection_info=detection_info,
-            sticky_session_routing=self.sticky_session_routing,
+            sticky_session_routing=self.sticky_session_routing and session_id is not None,
         )
 
     def _get_session_id_from_request_data(self, request_data: dict[str, object]) -> str | None:
@@ -1047,9 +1066,7 @@ class CustomGuardrail(CustomLogger):
         Handle sensitive data detection based on guardrail configuration.
 
         If on_sensitive_data='route', raises SensitiveDataRouteException to reroute.
-        Otherwise, raises GuardrailRaisedException to block. When routing is
-        configured but the request carries no session_id, routing is not possible
-        so the request falls back to a graceful block.
+        Otherwise, raises GuardrailRaisedException to block.
 
         Args:
             request_data: The request data dictionary
@@ -1058,25 +1075,23 @@ class CustomGuardrail(CustomLogger):
                 the raw detected sensitive values.
 
         Raises:
-            SensitiveDataRouteException: When configured to route and a session_id is present
-            GuardrailRaisedException: When configured to block, or when routing is
-                configured but no session_id is available
+            SensitiveDataRouteException: When configured to route. Without a session_id
+                only the current request is rerouted, with no sticky pin
+            GuardrailRaisedException: When configured to block
         """
-        if self.should_route_on_sensitive_data():
+        route_to_model: Final = self.sensitive_data_route_to_model
+        if self.on_sensitive_data == "route" and route_to_model is not None:
+            deferred: Final = _deferred_reroutes.get()
             try:
                 self.raise_sensitive_data_route_exception(
-                    route_to_model=self.sensitive_data_route_to_model,
+                    route_to_model=route_to_model,
                     request_data=request_data,
                     detection_info=detection_info,
                 )
-            except ValueError:
-                raise GuardrailRaisedException(
-                    message=(
-                        f"Sensitive data detected by {self.guardrail_name} (routing skipped: request has no session_id)"
-                    ),
-                    guardrail_name=self.guardrail_name,
-                    blocked_content=True,
-                )
+            except SensitiveDataRouteException as exc:
+                if deferred is None:
+                    raise
+                deferred.append(exc)
         else:
             raise GuardrailRaisedException(
                 message=f"Sensitive data detected by {self.guardrail_name}",

@@ -18,16 +18,21 @@ from typing import Final
 import pytest
 from fastapi import HTTPException
 
+from litellm.exceptions import GuardrailRaisedException, SensitiveDataRouteException
+from litellm.caching.caching import DualCache
+from litellm.proxy._types import UserAPIKeyAuth
+from litellm.proxy.guardrails.guardrail_hooks.unified_guardrail.unified_guardrail import UnifiedLLMGuardrails
+
 import litellm
 from litellm.proxy.guardrails.content_filter_data import POLICY_TEMPLATES_DIR
 from litellm.proxy.guardrails.guardrail_hooks.litellm_content_filter.content_filter import (
     ContentFilterGuardrail,
 )
-from litellm.types.guardrails import BlockedWord, ContentFilterAction, ContentFilterPattern, GuardrailEventHooks
+from litellm.types.guardrails import BlockedWord, ContentFilterAction, ContentFilterPattern, GuardrailEventHooks, Mode
 from litellm.types.proxy.guardrails.guardrail_hooks.litellm_content_filter import (
     ContentFilterCategoryConfig,
 )
-from litellm.types.utils import Choices, Message, ModelResponse
+from litellm.types.utils import CallTypesLiteral, Choices, Message, ModelResponse
 from tests._vcr_conftest_common import install_live_call_probe, record_vcr_outcome
 
 # Test cases: (sentence, expected_result, reason)
@@ -2033,3 +2038,240 @@ async def test_logging_only_scan_does_not_relax_another_filter_called_during_it(
     await _log_call(_observing_filter(image_describer=describer), prompt, Message(role="assistant", content="ok"))
 
     assert describer.enforcer_blocked == [True]
+
+
+def _routing_filter(route_to_model: str | None) -> ContentFilterGuardrail:
+    return ContentFilterGuardrail(
+        guardrail_name="cf-route",
+        patterns=[
+            ContentFilterPattern(pattern_type="prebuilt", pattern_name="email", action=ContentFilterAction.ROUTE),
+            ContentFilterPattern(pattern_type="prebuilt", pattern_name="br_cpf", action=ContentFilterAction.ROUTE),
+        ],
+        on_sensitive_data="route" if route_to_model else None,
+        sensitive_data_route_to_model=route_to_model,
+    )
+
+
+SENSITIVE_PROMPT: Final = "my cpf is 123.456.789-09 and my mail is jane.doe@example.com"
+
+
+@pytest.mark.asyncio
+async def test_route_pattern_reroutes_without_session_and_reports_only_rule_names() -> None:
+    with pytest.raises(SensitiveDataRouteException) as exc_info:
+        await _routing_filter("on-prem").apply_guardrail(
+            inputs={"texts": [SENSITIVE_PROMPT]}, request_data={"model": "gpt-4"}, input_type="request"
+        )
+
+    assert exc_info.value.route_to_model == "on-prem"
+    assert exc_info.value.sticky_session_routing is False
+    assert exc_info.value.detection_info == {"matched_rules": ["br_cpf", "email"]}
+    assert "jane.doe" not in str(exc_info.value.detection_info)
+
+
+_ROUTE_AND_MASK_PROMPT: Final = "cpf 123.456.789-09, email jane.doe@example.com"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("call_type", "payload"),
+    [
+        ("acompletion", {"messages": [{"role": "user", "content": _ROUTE_AND_MASK_PROMPT}]}),
+        (
+            "anthropic_messages",
+            {"messages": [{"role": "user", "content": [{"type": "text", "text": _ROUTE_AND_MASK_PROMPT}]}]},
+        ),
+        (
+            "acompletion",
+            {
+                "messages": [
+                    {"role": "user", "content": "cpf 123.456.789-09"},
+                    {
+                        "role": "assistant",
+                        "content": None,
+                        "tool_calls": [
+                            {
+                                "id": "call_1",
+                                "type": "function",
+                                "function": {"name": "send", "arguments": '{"to": "jane.doe@example.com"}'},
+                            }
+                        ],
+                    },
+                ]
+            },
+        ),
+        ("aresponses", {"input": _ROUTE_AND_MASK_PROMPT}),
+        ("atext_completion", {"prompt": _ROUTE_AND_MASK_PROMPT}),
+        ("create_video", {"prompt": _ROUTE_AND_MASK_PROMPT}),
+    ],
+)
+async def test_a_routed_request_still_masks_its_mask_rules_before_reaching_the_destination(
+    call_type: CallTypesLiteral, payload: dict[str, object]
+) -> None:
+    guardrail: Final = ContentFilterGuardrail(
+        guardrail_name="dlp",
+        event_hook="pre_call",
+        default_on=True,
+        patterns=[
+            ContentFilterPattern(pattern_type="prebuilt", pattern_name="br_cpf", action=ContentFilterAction.ROUTE),
+            ContentFilterPattern(pattern_type="prebuilt", pattern_name="email", action=ContentFilterAction.MASK),
+        ],
+        on_sensitive_data="route",
+        sensitive_data_route_to_model="on-prem",
+    )
+    request_data: Final = {"model": "gpt-4", "guardrail_to_apply": guardrail, **payload}
+
+    with pytest.raises(SensitiveDataRouteException):
+        await UnifiedLLMGuardrails().async_pre_call_hook(
+            user_api_key_dict=UserAPIKeyAuth(), cache=DualCache(), data=request_data, call_type=call_type
+        )
+
+    sent: Final = json.dumps({key: payload_value for key, payload_value in request_data.items() if key in payload})
+    assert "jane.doe@example.com" not in sent
+    assert "123.456.789-09" in sent
+    assert '"guardrail_status": "guardrail_intervened"' in json.dumps(request_data, default=str)
+
+
+@pytest.mark.asyncio
+async def test_route_pattern_pins_the_session_when_one_is_present() -> None:
+    with pytest.raises(SensitiveDataRouteException) as exc_info:
+        await _routing_filter("on-prem").apply_guardrail(
+            inputs={"texts": [SENSITIVE_PROMPT]},
+            request_data={"model": "gpt-4", "metadata": {"session_id": "s-1"}},
+            input_type="request",
+        )
+
+    assert exc_info.value.session_id == "s-1"
+    assert exc_info.value.sticky_session_routing is True
+
+
+@pytest.mark.asyncio
+async def test_route_pattern_leaves_clean_text_untouched() -> None:
+    result: Final = await _routing_filter("on-prem").apply_guardrail(
+        inputs={"texts": ["what is the capital of France"]}, request_data={"model": "gpt-4"}, input_type="request"
+    )
+
+    assert result["texts"] == ["what is the capital of France"]
+
+
+@pytest.mark.asyncio
+async def test_route_pattern_without_destination_blocks() -> None:
+    with pytest.raises(GuardrailRaisedException):
+        await _routing_filter(None).apply_guardrail(
+            inputs={"texts": [SENSITIVE_PROMPT]}, request_data={"model": "gpt-4"}, input_type="request"
+        )
+
+
+@pytest.mark.asyncio
+async def test_route_pattern_in_a_response_blocks() -> None:
+    with pytest.raises(HTTPException) as exc_info:
+        await _routing_filter("on-prem").apply_guardrail(
+            inputs={"texts": [SENSITIVE_PROMPT]}, request_data={"model": "gpt-4"}, input_type="response"
+        )
+
+    assert exc_info.value.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_route_pattern_in_a_streamed_response_blocks_before_the_value_reaches_the_client() -> None:
+    from litellm.types.utils import Delta, ModelResponseStream, StreamingChoices
+
+    async def stream():
+        for content, finish in (("your cpf is 123.456", None), (".789-09 ok", "stop")):
+            yield ModelResponseStream(
+                choices=[StreamingChoices(delta=Delta(content=content), index=0, finish_reason=finish)], model="m"
+            )
+
+    released: Final[list[str]] = []
+
+    async def consume() -> None:
+        async for chunk in _routing_filter("on-prem").async_post_call_streaming_iterator_hook(
+            user_api_key_dict=UserAPIKeyAuth(), response=stream(), request_data={}
+        ):
+            released.append(chunk.choices[0].delta.content or "")
+
+    with pytest.raises(HTTPException) as exc_info:
+        await consume()
+
+    assert exc_info.value.status_code == 400
+    assert "123.456.789-09" not in "".join(released)
+
+
+@pytest.mark.parametrize(
+    "event_hook",
+    [
+        GuardrailEventHooks.during_call,
+        [GuardrailEventHooks.during_call],
+        [GuardrailEventHooks.pre_call, GuardrailEventHooks.during_call],
+        Mode(tags={"prod": "pre_call"}, default="during_call"),
+        Mode(tags={"prod": ["pre_call", "during_call"]}),
+    ],
+)
+def test_route_pattern_is_rejected_whenever_during_call_can_run(event_hook: object) -> None:
+    with pytest.raises(ValueError, match="pre_call"):
+        ContentFilterGuardrail(
+            guardrail_name="cf-route",
+            patterns=[
+                ContentFilterPattern(pattern_type="prebuilt", pattern_name="email", action=ContentFilterAction.ROUTE)
+            ],
+            event_hook=event_hook,
+            on_sensitive_data="route",
+            sensitive_data_route_to_model="on-prem",
+        )
+
+
+@pytest.mark.asyncio
+async def test_logging_only_scan_flags_a_route_match_without_rerouting() -> None:
+    route_pattern: Final = ContentFilterPattern(
+        pattern_type="prebuilt", pattern_name="br_cpf", action=ContentFilterAction.ROUTE
+    )
+    guardrail: Final = ContentFilterGuardrail(
+        guardrail_name="cf-observe",
+        event_hook=GuardrailEventHooks.logging_only,
+        patterns=[route_pattern],
+        on_sensitive_data="route",
+        sensitive_data_route_to_model="on-prem",
+    )
+
+    request_entry, _ = await _log_call(guardrail, SENSITIVE_PROMPT, Message(role="assistant", content="ok"))
+
+    assert request_entry["guardrail_status"] == "guardrail_flagged"
+    assert _detections(request_entry) == ("br_cpf",)
+
+
+@pytest.mark.asyncio
+async def test_block_rule_wins_over_a_route_pattern_in_the_same_request() -> None:
+    guardrail: Final = ContentFilterGuardrail(
+        guardrail_name="cf-route-and-block",
+        patterns=[
+            ContentFilterPattern(pattern_type="prebuilt", pattern_name="br_cpf", action=ContentFilterAction.ROUTE)
+        ],
+        blocked_words=[BlockedWord(keyword=FORBIDDEN_WORD, action=ContentFilterAction.BLOCK)],
+        on_sensitive_data="route",
+        sensitive_data_route_to_model="on-prem",
+    )
+
+    with pytest.raises(HTTPException) as exc_info:
+        await guardrail.apply_guardrail(
+            inputs={"texts": [f"{FORBIDDEN_WORD} and cpf 123.456.789-09"]},
+            request_data={"model": "gpt-4"},
+            input_type="request",
+        )
+
+    assert exc_info.value.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_route_on_a_blocked_word_blocks_the_request() -> None:
+    guardrail: Final = ContentFilterGuardrail(
+        guardrail_name="cf-route-word",
+        blocked_words=[BlockedWord(keyword=FORBIDDEN_WORD, action=ContentFilterAction.ROUTE)],
+        on_sensitive_data="route",
+        sensitive_data_route_to_model="on-prem",
+    )
+
+    with pytest.raises(HTTPException) as exc_info:
+        await guardrail.apply_guardrail(
+            inputs={"texts": [f"tell me about {FORBIDDEN_WORD}"]}, request_data={"model": "gpt-4"}, input_type="request"
+        )
+
+    assert exc_info.value.status_code == 400
