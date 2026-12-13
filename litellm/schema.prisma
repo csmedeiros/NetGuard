@@ -1029,6 +1029,7 @@ model LiteLLM_DLPEventLogs {
 
   @@index([startTime])
   @@index([team_id, startTime])
+  @@index([request_id])
 }
 
 // Beta - allow team members to request access to a model

@@ -19,3 +19,5 @@ CREATE TABLE IF NOT EXISTS "LiteLLM_DLPEventLogs" (
 CREATE INDEX IF NOT EXISTS "LiteLLM_DLPEventLogs_startTime_idx" ON "LiteLLM_DLPEventLogs"("startTime");
 
 CREATE INDEX IF NOT EXISTS "LiteLLM_DLPEventLogs_team_id_startTime_idx" ON "LiteLLM_DLPEventLogs"("team_id", "startTime");
+
+CREATE INDEX IF NOT EXISTS "LiteLLM_DLPEventLogs_request_id_idx" ON "LiteLLM_DLPEventLogs"("request_id");
