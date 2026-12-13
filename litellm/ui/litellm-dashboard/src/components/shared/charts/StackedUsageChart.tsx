@@ -11,7 +11,6 @@ const LINEAR_SCALE_DOMAIN: [number, "auto"] = [0, "auto"];
 
 export const STACKED_USAGE_PALETTE = [
   "var(--chart-1)",
-  "var(--chart-2)",
   "var(--chart-3)",
   "var(--chart-4)",
   "var(--chart-5)",

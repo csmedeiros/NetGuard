@@ -198,7 +198,7 @@ describe("KeyModelUsageView", () => {
     expect(screen.queryByText("Model")).not.toBeInTheDocument();
   });
 
-  it("renders one cyan bar per model with model names on the axis in chart view", async () => {
+  it("renders one brand bar per model with model names on the axis in chart view", async () => {
     const user = userEvent.setup();
     const { container } = render(<KeyModelUsageView topModels={mockTopModels} />);
 
@@ -207,7 +207,7 @@ describe("KeyModelUsageView", () => {
     const bars = container.querySelectorAll("path.recharts-rectangle");
     expect(bars).toHaveLength(2);
     const fills = new Set(Array.from(bars).map((bar) => bar.getAttribute("fill")));
-    expect(fills).toEqual(new Set(["var(--color-cyan-500, #06b6d4)"]));
+    expect(fills).toEqual(new Set(["var(--chart-1)"]));
     expect(screen.getAllByText("gpt-4").length).toBeGreaterThan(0);
     expect(screen.getAllByText("gpt-3.5-turbo").length).toBeGreaterThan(0);
   });

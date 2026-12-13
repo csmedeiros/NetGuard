@@ -55,7 +55,7 @@ const ALERT_RED = ALERT_CHART_COLOR;
 
 const getHitRateBarColor = (row: ModelPromptCachingRow): string => {
   if (row.isLow) return "bg-destructive";
-  if (row.isRegression) return "bg-amber-500";
+  if (row.isRegression) return "bg-chart-4";
   return "bg-chart-1";
 };
 
