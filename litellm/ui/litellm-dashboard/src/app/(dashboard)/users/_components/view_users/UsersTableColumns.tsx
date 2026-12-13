@@ -273,7 +273,7 @@ export const getUsersTableColumns = ({
           return (
             <Badge
               variant="outline"
-              className="whitespace-nowrap border-primary/30 bg-primary/10 font-normal text-primary "
+              className="whitespace-nowrap border-primary/30 bg-primary/10 font-normal text-primary"
             >
               {keyCount} {t("users.table.keyCount", { count: keyCount })}
             </Badge>

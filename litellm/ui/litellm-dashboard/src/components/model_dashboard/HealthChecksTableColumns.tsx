@@ -159,7 +159,7 @@ function RunHealthCheckButton({
           "rounded-md p-2 transition-colors",
           disabled
             ? "cursor-not-allowed bg-muted text-muted-foreground"
-            : "text-primary hover:bg-primary/10 hover:text-primary ",
+            : "text-primary hover:bg-primary/10",
         )}
       >
         <RunButtonIcon isLoading={isLoading} hasExistingStatus={hasExistingStatus} />
@@ -370,7 +370,7 @@ export const getHealthChecksTableColumns = (
             <DetailButton
               label={t("modelDashboard.healthChecksTableColumns.viewResponseDetails")}
               testId="view-health-success-btn"
-              className="text-success hover:bg-success/10 "
+              className="text-success hover:bg-success/10"
               onClick={() => onShowSuccess(displayName, successResponse)}
             />
           )}
@@ -409,7 +409,7 @@ export const getHealthChecksTableColumns = (
             <DetailButton
               label={t("modelDashboard.healthChecksTableColumns.viewFullErrorDetails")}
               testId="view-health-error-btn"
-              className="text-destructive hover:bg-destructive/10 "
+              className="text-destructive hover:bg-destructive/10"
               onClick={() => onShowError(displayName, cleanedError, fullError)}
             />
           )}

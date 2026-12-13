@@ -38,7 +38,7 @@ type SortKey = "failRate" | "requestsEvaluated" | "avgLatency" | "cost";
 const providerColors: Record<string, string> = {
   Bedrock: "bg-warning/15 text-warning border-warning/20",
   "Google Cloud": "bg-info/15 text-info border-info/20",
-  LiteLLM: "bg-primary/10 text-primary border-primary/30 ",
+  LiteLLM: "bg-primary/10 text-primary border-primary/30",
   Custom: "bg-muted text-muted-foreground border-border",
 };
 

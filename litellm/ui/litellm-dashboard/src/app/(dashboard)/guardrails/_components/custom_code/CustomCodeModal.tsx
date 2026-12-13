@@ -714,7 +714,7 @@ const CustomCodeModal: React.FC<CustomCodeModalProps> = ({ visible, onClose, onS
               </CollapsibleContent>
             </Collapsible>
             {/* Contribution CTA Banner */}
-            <div className="mt-3 flex shrink-0 items-center justify-between rounded-lg border border-info/20 bg-linear-to-r from-info/10 to-primary/10 p-4 ">
+            <div className="mt-3 flex shrink-0 items-center justify-between rounded-lg border border-info/20 bg-linear-to-r from-info/10 to-primary/10 p-4">
               <div className="flex items-center gap-3">
                 <div className="rounded-full bg-info/15 p-2">
                   <Users className="size-5 text-info" />

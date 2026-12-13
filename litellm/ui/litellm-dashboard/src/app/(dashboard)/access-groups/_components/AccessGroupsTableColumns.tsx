@@ -33,11 +33,11 @@ const RESOURCE_TONES: Record<"models" | "mcpServers" | "agents" | "skills" | "ve
   },
   skills: {
     icon: Sparkles,
-    className: "bg-warning/10 text-warning ring-warning/20 ",
+    className: "bg-warning/10 text-warning ring-warning/20",
   },
   vectorStores: {
     icon: Database,
-    className: "bg-success/10 text-success ring-success/20 ",
+    className: "bg-success/10 text-success ring-success/20",
   },
 };
 

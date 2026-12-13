@@ -833,7 +833,7 @@ export default function ComplianceUI({
                     return (
                       <span
                         key={id}
-                        className="inline-flex items-center gap-1 text-[11px] bg-primary/10 text-primary px-1.5 py-0.5 rounded-sm font-medium "
+                        className="inline-flex items-center gap-1 text-[11px] bg-primary/10 text-primary px-1.5 py-0.5 rounded-sm font-medium"
                       >
                         {g?.name}
                         <button
@@ -1288,7 +1288,7 @@ export default function ComplianceUI({
                         return (
                           <span
                             key={id}
-                            className="text-[11px] bg-primary/10 text-primary px-2 py-0.5 rounded-sm font-medium "
+                            className="text-[11px] bg-primary/10 text-primary px-2 py-0.5 rounded-sm font-medium"
                           >
                             {g?.name}
                           </span>
