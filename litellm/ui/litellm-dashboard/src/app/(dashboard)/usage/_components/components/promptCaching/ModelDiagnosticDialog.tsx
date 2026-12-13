@@ -150,7 +150,7 @@ function ClaudeCachingSettings({
 
 const getHitRateTone = (model: ModelPromptCachingRow): string => {
   if (model.isLow) return "text-destructive";
-  if (model.isRegression) return "text-amber-600";
+  if (model.isRegression) return "text-warning";
   return "text-foreground";
 };
 
@@ -208,7 +208,7 @@ export function ModelDiagnosticDialog({
                     {!model.isFlagged && model.hitRate >= 60 && (
                       <Badge
                         variant="outline"
-                        className="border-emerald-500/40 bg-emerald-500/10 font-sans text-xs text-emerald-700 dark:text-emerald-400"
+                        className="border-success/40 bg-success/10 font-sans text-xs text-success"
                       >
                         {t("usage.pageView.promptCaching.badgeHealthyWithRate", {
                           rate: `${model.hitRate.toFixed(1)}%`,
@@ -255,7 +255,7 @@ export function ModelDiagnosticDialog({
                   <div className="text-xs text-muted-foreground">
                     {t("usage.pageView.promptCaching.kpiEstMissedSavings")}
                   </div>
-                  <div className="mt-1 text-xl font-semibold text-amber-600 tabular-nums">
+                  <div className="mt-1 text-xl font-semibold text-warning tabular-nums">
                     {model.estMissedSavings === null ? "—" : formatCompactUsd(model.estMissedSavings)}
                   </div>
                   <div className="mt-0.5 text-[11px] text-muted-foreground">

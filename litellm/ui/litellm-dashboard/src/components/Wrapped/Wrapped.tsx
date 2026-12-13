@@ -70,10 +70,10 @@ function ReadyWrappedBanner({ announcement }: { announcement: WrappedAnnouncemen
   return (
     <section
       aria-label={title}
-      className="flex flex-col gap-4 rounded-lg border border-l-2 border-l-blue-500 bg-card p-5 text-card-foreground sm:flex-row sm:items-center sm:justify-between"
+      className="flex flex-col gap-4 rounded-lg border border-l-2 border-l-info bg-card p-5 text-card-foreground sm:flex-row sm:items-center sm:justify-between"
     >
       <div className="flex items-center gap-4">
-        <span className="grid size-12 shrink-0 place-items-center rounded-lg bg-blue-50 dark:bg-blue-100">
+        <span className="grid size-12 shrink-0 place-items-center rounded-lg bg-info/10">
           <Image src={monogram} alt="" width={32} height={32} unoptimized />
         </span>
         <div>

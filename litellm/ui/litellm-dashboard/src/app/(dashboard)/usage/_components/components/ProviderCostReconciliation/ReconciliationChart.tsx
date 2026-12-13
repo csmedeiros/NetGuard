@@ -19,8 +19,8 @@ const PROVIDER_COLORS: Record<CaptureRateProvider, string> = {
   vertex_ai: "var(--chart-8)",
 };
 const BILLED_COLOR = "var(--chart-1)";
-const TRACKED_MORE_COLOR = "var(--chart-7)";
-const BILLED_MORE_COLOR = "var(--chart-3)";
+const TRACKED_MORE_COLOR = "var(--success)";
+const BILLED_MORE_COLOR = "var(--destructive)";
 const PENDING_OPACITY = 0.35;
 
 const shortDay = (day: string): string =>

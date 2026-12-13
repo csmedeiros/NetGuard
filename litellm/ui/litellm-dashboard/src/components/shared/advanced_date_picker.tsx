@@ -392,7 +392,7 @@ const AdvancedDatePicker: React.FC<AdvancedDatePickerProps> = ({
                         "px-3 py-2 text-sm border rounded-md cursor-pointer hover:border-ring focus:border-info focus:ring-1 focus:ring-ring",
                         compact ? "w-full min-w-0" : "w-65",
                         !validation.isValid
-                          ? "border-destructive/30 focus:border-destructive focus:ring-red-200"
+                          ? "border-destructive/30 focus:border-destructive focus:ring-destructive/30"
                           : "border-border",
                       )}
                     />
@@ -415,7 +415,7 @@ const AdvancedDatePicker: React.FC<AdvancedDatePickerProps> = ({
                         "px-3 py-2 text-sm border rounded-md cursor-pointer hover:border-ring focus:border-info focus:ring-1 focus:ring-ring",
                         compact ? "w-full min-w-0" : "w-65",
                         !validation.isValid
-                          ? "border-destructive/30 focus:border-destructive focus:ring-red-200"
+                          ? "border-destructive/30 focus:border-destructive focus:ring-destructive/30"
                           : "border-border",
                       )}
                     />

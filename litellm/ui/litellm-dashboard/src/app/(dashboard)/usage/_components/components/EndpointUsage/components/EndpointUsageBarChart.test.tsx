@@ -43,7 +43,7 @@ describe("EndpointUsageBarChart", () => {
     const rectangles = Array.from(container.querySelectorAll("path.recharts-rectangle"));
     expect(rectangles).toHaveLength(4);
     const fills = new Set(rectangles.map((rect) => rect.getAttribute("fill")));
-    expect(fills).toEqual(new Set(["var(--chart-1)", "var(--chart-3)"]));
+    expect(fills).toEqual(new Set(["var(--chart-1)", "var(--destructive)"]));
 
     const xPositions = rectangles.map((rect) => rect.getAttribute("d")?.split(",")[0]);
     expect(new Set(xPositions).size).toBe(2);

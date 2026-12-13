@@ -18,7 +18,7 @@ export enum BarMetric {
 
 const BRAND = BRAND_CHART_COLOR;
 const ALERT_RED = ALERT_CHART_COLOR;
-const ALERT_AMBER = "var(--chart-4)";
+const ALERT_AMBER = "var(--warning)";
 const MIN_THRESHOLD = 5;
 const MAX_THRESHOLD = 80;
 const AXIS_TICKS = [0, 25, 50, 75, 100] as const;
@@ -26,7 +26,7 @@ const AXIS_TICKS = [0, 25, 50, 75, 100] as const;
 const getMetricTextTone = (row: ModelPromptCachingRow, barMetric: BarMetric): string => {
   if (barMetric !== BarMetric.HitRate) return "text-foreground";
   if (row.isLow) return "text-destructive";
-  if (row.isRegression) return "text-amber-600";
+  if (row.isRegression) return "text-warning";
   return "text-foreground";
 };
 

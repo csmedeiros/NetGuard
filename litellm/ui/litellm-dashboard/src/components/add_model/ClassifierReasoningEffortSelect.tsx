@@ -73,9 +73,7 @@ const ClassifierReasoningEffortSelect = ({
         </SelectContent>
       </Select>
       {status === "unverified" && (
-        <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">
-          {t("addModel.classifierReasoningEffortSelect.unverified")}
-        </p>
+        <p className="mt-1 text-xs text-warning">{t("addModel.classifierReasoningEffortSelect.unverified")}</p>
       )}
       {status === "unsupported" && (
         <p className="mt-1 text-xs text-destructive">{t("addModel.classifierReasoningEffortSelect.unsupported")}</p>
