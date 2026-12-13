@@ -3,14 +3,14 @@ name: unit
 on:
   pull_request:
     branches:
-      - main
+      - master
       - "litellm_**"
       - "rc/**"
       - "stable/**"
       - "lts/**"
   push:
     branches:
-      - main
+      - master
   merge_group:
   workflow_dispatch:
 
@@ -48,7 +48,7 @@ jobs:
         uses: ./.github/actions/build-rust-bridge
         with:
           gateway: "true"
-          save-cache: ${{ github.ref == 'refs/heads/main' }}
+          save-cache: ${{ github.ref == 'refs/heads/master' }}
   plan:
     name: plan
     permissions:
@@ -74,7 +74,7 @@ jobs:
           BASE_REF: ${{ github.event.pull_request.base.ref }}
         run: |
           plan='{"mode":"all"}'
-          if [ -n "${PR_NUMBER}" ] && [ "${BASE_REF}" = main ]; then
+          if [ -n "${PR_NUMBER}" ] && [ "${BASE_REF}" = master ]; then
             files="$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/files" --paginate --jq '.[] | .filename, (.previous_filename // empty)')" || files=""
             [ -z "${files}" ] || plan="$(python3 .github/scripts/ci/select_affected_tests.py plan <<< "${files}")"
           fi

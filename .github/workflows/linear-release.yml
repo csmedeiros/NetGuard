@@ -3,7 +3,7 @@ name: Linear Release
 on:
   push:
     branches:
-      - main
+      - master
       - "rc/**"
   release:
     types: [published]

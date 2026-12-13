@@ -3,7 +3,7 @@ name: Cost map pins recheck
 on:
   push:
     branches:
-      - main
+      - master
       - "litellm_**"
     paths:
       - model_prices_and_context_window.json
