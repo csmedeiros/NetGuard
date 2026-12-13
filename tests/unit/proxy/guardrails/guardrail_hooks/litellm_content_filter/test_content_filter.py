@@ -19,6 +19,7 @@ import pytest
 from fastapi import HTTPException
 
 from litellm.exceptions import GuardrailRaisedException, SensitiveDataRouteException
+from litellm.proxy._types import UserAPIKeyAuth
 
 import litellm
 from litellm.proxy.guardrails.content_filter_data import POLICY_TEMPLATES_DIR
@@ -2103,3 +2104,60 @@ async def test_route_pattern_in_a_response_blocks() -> None:
         )
 
     assert exc_info.value.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_route_pattern_in_a_streamed_response_blocks_before_the_value_reaches_the_client() -> None:
+    from litellm.types.utils import Delta, ModelResponseStream, StreamingChoices
+
+    async def stream():
+        for content, finish in (("your cpf is 123.456", None), (".789-09 ok", "stop")):
+            yield ModelResponseStream(
+                choices=[StreamingChoices(delta=Delta(content=content), index=0, finish_reason=finish)], model="m"
+            )
+
+    released: Final[list[str]] = []
+
+    async def consume() -> None:
+        async for chunk in _routing_filter("on-prem").async_post_call_streaming_iterator_hook(
+            user_api_key_dict=UserAPIKeyAuth(), response=stream(), request_data={}
+        ):
+            released.append(chunk.choices[0].delta.content or "")
+
+    with pytest.raises(HTTPException) as exc_info:
+        await consume()
+
+    assert exc_info.value.status_code == 400
+    assert "123.456.789-09" not in "".join(released)
+
+
+def test_route_pattern_is_rejected_in_during_call_mode() -> None:
+    with pytest.raises(ValueError, match="pre_call"):
+        ContentFilterGuardrail(
+            guardrail_name="cf-route",
+            patterns=[
+                ContentFilterPattern(pattern_type="prebuilt", pattern_name="email", action=ContentFilterAction.ROUTE)
+            ],
+            event_hook=GuardrailEventHooks.during_call,
+            on_sensitive_data="route",
+            sensitive_data_route_to_model="on-prem",
+        )
+
+
+@pytest.mark.asyncio
+async def test_logging_only_scan_flags_a_route_match_without_rerouting() -> None:
+    route_pattern: Final = ContentFilterPattern(
+        pattern_type="prebuilt", pattern_name="br_cpf", action=ContentFilterAction.ROUTE
+    )
+    guardrail: Final = ContentFilterGuardrail(
+        guardrail_name="cf-observe",
+        event_hook=GuardrailEventHooks.logging_only,
+        patterns=[route_pattern],
+        on_sensitive_data="route",
+        sensitive_data_route_to_model="on-prem",
+    )
+
+    request_entry, _ = await _log_call(guardrail, SENSITIVE_PROMPT, Message(role="assistant", content="ok"))
+
+    assert request_entry["guardrail_status"] == "guardrail_flagged"
+    assert _detections(request_entry) == ("br_cpf",)

@@ -453,6 +453,14 @@ class ContentFilterGuardrail(CustomGuardrail):
         for pattern_config in normalized_patterns:
             self._add_pattern(pattern_config)
 
+        if self.event_hook == GuardrailEventHooks.during_call and any(
+            p["action"] == ContentFilterAction.ROUTE for p in self.compiled_patterns
+        ):
+            raise ValueError(
+                f"ContentFilterGuardrail '{guardrail_name}': the ROUTE action needs 'pre_call' mode, "
+                "since 'during_call' sends the request to the original model before the scan ends"
+            )
+
         # Warn if using during_call with MASK action (unstable)
         if self.event_hook == GuardrailEventHooks.during_call and any(
             p["action"] == ContentFilterAction.MASK for p in self.compiled_patterns
@@ -1367,7 +1375,7 @@ class ContentFilterGuardrail(CustomGuardrail):
     def _asks_to_block(detection: ContentFilterDetection) -> bool:
         if detection["type"] == "competitor_intent":
             return detection["action_hint"] in ("refuse", "reframe")
-        return detection["action"] == ContentFilterAction.BLOCK.value
+        return detection["action"] in (ContentFilterAction.BLOCK.value, ContentFilterAction.ROUTE.value)
 
     def _handle_conditional_match(
         self,
@@ -1470,8 +1478,6 @@ class ContentFilterGuardrail(CustomGuardrail):
             }
             detections.append(pattern_detection)
 
-        if action == ContentFilterAction.ROUTE:
-            return
         if self._enforces_block(action):
             error_msg: Final = f"Content blocked: {pattern_name} pattern detected"
             verbose_proxy_logger.warning(error_msg)
@@ -1482,30 +1488,23 @@ class ContentFilterGuardrail(CustomGuardrail):
         elif action == ContentFilterAction.MASK:
             verbose_proxy_logger.info("Masked all %s matches in content", pattern_name)
 
-    def _route_or_block_sensitive_patterns(
+    def _route_request_on_sensitive_patterns(
         self,
-        detections: Sequence[ContentFilterDetection],
+        texts: Sequence[str],
         request_data: dict[str, object],  # mutable-ok: handle_sensitive_data_detection takes the live request dict
-        input_type: Literal["request", "response"],
     ) -> None:
         routed_patterns: Final = sorted(
             {
-                d["pattern_name"]
-                for d in detections
-                if d["type"] == "pattern" and d["action"] == ContentFilterAction.ROUTE.value
+                entry["pattern_name"]
+                for entry in self.compiled_patterns
+                if entry["action"] == ContentFilterAction.ROUTE and self._matches_any(texts, entry)
             }
         )
-        if not routed_patterns or self._is_logging_only_scan():
-            return
-        if input_type == "response":
-            raise HTTPException(
-                status_code=400,
-                detail={
-                    "error": f"Content blocked: {routed_patterns[0]} pattern detected",
-                    "pattern": routed_patterns[0],
-                },
-            )
-        self.handle_sensitive_data_detection(request_data, {"matched_rules": routed_patterns})
+        if routed_patterns:
+            self.handle_sensitive_data_detection(request_data, {"matched_rules": routed_patterns})
+
+    def _matches_any(self, texts: Sequence[str], entry: CompiledPatternEntry) -> bool:
+        return any(self._find_pattern_spans(text, entry) for text in texts)
 
     def _mask_step(
         self,
@@ -2157,6 +2156,9 @@ class ContentFilterGuardrail(CustomGuardrail):
             # Process texts
             verbose_proxy_logger.debug("ContentFilterGuardrail: Applying guardrail to %s text(s)", len(texts))
 
+            if input_type == "request" and not self._is_logging_only_scan():
+                self._route_request_on_sensitive_patterns(texts, request_data)
+
             processed_texts: Final = []
             for text in texts:
                 # Competitor intent check first (optional; may refuse/reframe)
@@ -2176,8 +2178,6 @@ class ContentFilterGuardrail(CustomGuardrail):
                 self._scan_mcp_tool_call_arguments(
                     request_data=request_data, detections=detections, logging_obj=logging_obj
                 )
-
-            self._route_or_block_sensitive_patterns(detections, request_data, input_type)
 
             # Count masked entities by type
             self._count_masked_entities(detections, masked_entity_count)
