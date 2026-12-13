@@ -17,7 +17,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { UiLoadingSpinner } from "@/components/ui/ui-loading-spinner";
+import DlpEventsView from "./DlpEventsView";
 import {
   DLP_DEFAULT_RANGE_DAYS,
   DLP_MAX_RANGE_DAYS,
@@ -210,14 +212,38 @@ export default function DlpOverviewView({
           <AdvancedDatePicker value={range} onValueChange={setRange} label="" showTimeRange={false} />
         </PageHeaderControls>
       </PageHeader>
-      <OverviewState
-        tooLong={tooLong}
-        isLoading={isLoading}
-        isError={isError}
-        data={data}
-        startDay={startDay}
-        endDay={endDay}
-      />
+      <Tabs defaultValue="overview">
+        <TabsList variant="line">
+          <TabsTrigger value="overview">{t("dlpDashboard.tabs.overview")}</TabsTrigger>
+          <TabsTrigger value="events">{t("dlpDashboard.tabs.events")}</TabsTrigger>
+        </TabsList>
+        <TabsContent value="overview" className="pt-4">
+          <OverviewState
+            tooLong={tooLong}
+            isLoading={isLoading}
+            isError={isError}
+            data={data}
+            startDay={startDay}
+            endDay={endDay}
+          />
+        </TabsContent>
+        <TabsContent value="events" className="pt-4">
+          {tooLong ? (
+            <p role="alert" className="text-sm text-destructive">
+              {t("dlpDashboard.rangeTooLong", { days: DLP_MAX_RANGE_DAYS })}
+            </p>
+          ) : (
+            <DlpEventsView
+              accessToken={accessToken}
+              startDay={startDay}
+              endDay={endDay}
+              timeZone={timeZone}
+              teams={data?.by_team.map((row) => row.key) ?? []}
+              rules={data?.by_rule.map((row) => row.key) ?? []}
+            />
+          )}
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
