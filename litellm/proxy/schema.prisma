@@ -1014,6 +1014,23 @@ model LiteLLM_ErrorLogs {
   status_code         String   @default("")
 }
 
+model LiteLLM_DLPEventLogs {
+  id                  String   @id @default(uuid())
+  request_id          String
+  startTime           DateTime
+  api_key             String   @default("")
+  team_id             String?
+  guardrail_name      String
+  action              String
+  matched_rules       String[] @default([])
+  model_group         String   @default("")
+  routed_model_group  String?
+  masked_messages     Json     @default("[]")
+
+  @@index([startTime])
+  @@index([team_id, startTime])
+}
+
 // Beta - allow team members to request access to a model
 model LiteLLM_UserNotifications {
   request_id          String @id
