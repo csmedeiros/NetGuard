@@ -64,7 +64,7 @@ import SpendByCustomerTeam from "./SpendByCustomerTeam";
 
 const BRAND = BRAND_CHART_COLOR;
 const FLAT_COST_SERIES: ParseKeys = "usage.entityUsage.chart.flatCostSeries";
-const FLAT_COST_COLOR = "#8b5cf6";
+const FLAT_COST_COLOR = "var(--chart-9)";
 const METRIC_TITLE: Record<UsageMetric, ParseKeys> = {
   spend: "usage.entityUsage.chart.metricTitle.spend",
   tokens: "usage.entityUsage.chart.metricTitle.tokens",

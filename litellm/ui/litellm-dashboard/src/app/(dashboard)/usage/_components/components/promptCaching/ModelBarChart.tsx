@@ -18,7 +18,7 @@ export enum BarMetric {
 
 const BRAND = BRAND_CHART_COLOR;
 const ALERT_RED = ALERT_CHART_COLOR;
-const ALERT_AMBER = "#f59e0b";
+const ALERT_AMBER = "var(--chart-4)";
 const MIN_THRESHOLD = 5;
 const MAX_THRESHOLD = 80;
 const AXIS_TICKS = [0, 25, 50, 75, 100] as const;

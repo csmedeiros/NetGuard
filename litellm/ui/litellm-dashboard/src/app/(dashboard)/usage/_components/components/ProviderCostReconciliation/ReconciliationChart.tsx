@@ -13,14 +13,14 @@ import {
 import { CAPTURE_RATE_PROVIDER_NAMES, formatUsd, type CaptureRateProvider, type DailyChartRow } from "./captureRate";
 
 const PROVIDER_COLORS: Record<CaptureRateProvider, string> = {
-  openai: "#bfdbfe",
-  bedrock: "#2563eb",
-  azure: "#60a5fa",
-  vertex_ai: "#1e3a8a",
+  openai: "var(--chart-5)",
+  bedrock: "var(--chart-9)",
+  azure: "var(--chart-10)",
+  vertex_ai: "var(--chart-8)",
 };
-const BILLED_COLOR = "#f59e0b";
-const TRACKED_MORE_COLOR = "#16a34a";
-const BILLED_MORE_COLOR = "#dc2626";
+const BILLED_COLOR = "var(--chart-1)";
+const TRACKED_MORE_COLOR = "var(--chart-7)";
+const BILLED_MORE_COLOR = "var(--chart-3)";
 const PENDING_OPACITY = 0.35;
 
 const shortDay = (day: string): string =>
