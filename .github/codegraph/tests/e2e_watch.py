@@ -13,7 +13,7 @@ from pathlib import Path
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
-ROOT = "/root/NetGuard/.claude/codegraph"
+ROOT = "/root/NetGuard/.github/codegraph"
 REPO = Path("/root/NetGuard")
 TARGET = REPO / "litellm/router_strategy/simple_shuffle.py"
 CG = "/sys/fs/cgroup/system.slice/system-codegraph.slice/codegraph@NetGuard.service"

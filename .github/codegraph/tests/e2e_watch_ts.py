@@ -14,7 +14,7 @@ from pathlib import Path
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
-ROOT = "/root/NetGuard/.claude/codegraph"
+ROOT = "/root/NetGuard/.github/codegraph"
 UI = Path("/root/NetGuard/litellm/ui/litellm-dashboard")
 TARGET = UI / "src/components/CodegraphProbe.tsx"
 QN = "src.components.CodegraphProbe.CodegraphProbe"

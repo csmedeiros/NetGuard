@@ -7,10 +7,10 @@ After=local-fs.target
 
 [Service]
 Type=simple
-WorkingDirectory=/root/NetGuard/.claude/codegraph
+WorkingDirectory=/root/NetGuard/.github/codegraph
 Environment=CODEGRAPH_REPO=/root/%i
 Environment=PYTHONUNBUFFERED=1
-ExecStart=/root/NetGuard/.claude/codegraph/bin/codegraph watch
+ExecStart=/root/NetGuard/.github/codegraph/bin/codegraph watch
 Restart=on-failure
 RestartSec=10
 
