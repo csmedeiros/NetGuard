@@ -58,7 +58,8 @@ describe("DlpOverviewView", () => {
     expect(screen.getByRole("group", { name: "Routed" })).toHaveTextContent("6");
     expect(screen.getByRole("group", { name: "Blocked" })).toHaveTextContent("2");
     expect(screen.getByRole("group", { name: "Protected share" })).toHaveTextContent("80.0%");
-    expect(screen.getByRole("group", { name: "Protected share" })).toHaveTextContent("+25.0% vs previous period");
+    expect(screen.getByRole("group", { name: "Events" })).toHaveTextContent("+25.0% vs previous period");
+    expect(screen.getByRole("group", { name: "Protected share" })).not.toHaveTextContent("vs previous period");
     expect(screen.getByText("chart 7 days route")).toBeInTheDocument();
     const teams = screen.getByRole("table", { name: "By team" });
     expect(within(teams).getByRole("row", { name: "team-a 7" })).toBeInTheDocument();

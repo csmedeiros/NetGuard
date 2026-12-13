@@ -95,17 +95,17 @@ function OverviewBody({ overview, startDay, endDay }: { overview: DlpOverview; s
           label={t("dlpDashboard.total")}
           value={overview.total.toLocaleString()}
           icon={<ShieldCheck className="h-4 w-4" />}
+          subtitle={
+            change === null
+              ? t("dlpDashboard.noPrevious")
+              : t("dlpDashboard.versusPrevious", { change: `${change >= 0 ? "+" : ""}${(change * 100).toFixed(1)}%` })
+          }
         />
         <MetricCard label={t("dlpDashboard.routed")} value={(overview.totals.route ?? 0).toLocaleString()} />
         <MetricCard label={t("dlpDashboard.blocked")} value={(overview.totals.block ?? 0).toLocaleString()} />
         <MetricCard
           label={t("dlpDashboard.protectedShare")}
           value={`${(overview.protected_share * 100).toFixed(1)}%`}
-          subtitle={
-            change === null
-              ? t("dlpDashboard.noPrevious")
-              : t("dlpDashboard.versusPrevious", { change: `${change >= 0 ? "+" : ""}${(change * 100).toFixed(1)}%` })
-          }
         />
       </div>
       <Card>
