@@ -13,6 +13,7 @@ import sys
 import threading
 import time
 import traceback
+import uuid
 from collections.abc import (
     AsyncGenerator,
     AsyncIterable,
@@ -323,6 +324,14 @@ from litellm.proxy.db.token_auth import (
     mint_database_token,
     resolve_database_token_auth,
 )
+from litellm.proxy.guardrails.dlp_event_log import (
+    DLPEvent,
+    DLPEventLog,
+    DLPEventTable,
+    blocked_rules,
+    masked_messages_json,
+    routed_rules,
+)
 from litellm.proxy.guardrails.exception_utils import enrich_http_exception_with_guardrail_context
 from litellm.proxy.guardrails.guardrail_hooks.unified_guardrail.unified_guardrail import (
     A2A_CALL_TYPES,
@@ -426,6 +435,9 @@ if TYPE_CHECKING:
     from litellm.proxy.db.baseline_accounting import BaselineAccountingRecord
     from litellm.proxy.db.model_usage_rollup import ModelUsageTransaction
     from litellm.proxy.db.spend_log_tool_index import ToolUsageTransaction
+    from litellm.proxy.guardrails.guardrail_hooks.litellm_content_filter.content_filter import (
+        ContentFilterGuardrail,
+    )
     from litellm.repositories.prisma_protocols import TableActions
     from litellm.types.llms.openai import AllMessageValues, ChatCompletionToolParam
     from litellm.types.mcp_server.mcp_server_manager import MCPServer
@@ -2799,6 +2811,63 @@ def _team_route_to_model(guardrail_route_to_model: str, user_api_key_dict: UserA
     return team_aliases.get(team_route, team_route)
 
 
+def _dlp_event_table() -> DLPEventTable | None:
+    from litellm.proxy.proxy_server import prisma_client
+    from litellm.repositories.table_repositories import DLPEventLogsRepository
+
+    return None if prisma_client is None else DLPEventLogsRepository(prisma_client).table
+
+
+def _redact_everything(_: str) -> str:
+    return "[REDACTED]"
+
+
+def _storage_mask(guardrail_name: str | None) -> Callable[[str], str]:
+    from litellm.proxy.guardrails.guardrail_hooks.litellm_content_filter.content_filter import (
+        ContentFilterGuardrail,
+    )
+
+    guardrail: Final = next(
+        (
+            cb
+            for cb in litellm.callbacks
+            if isinstance(cb, ContentFilterGuardrail) and cb.guardrail_name == guardrail_name
+        ),
+        None,
+    )
+    return guardrail.masked_for_storage if guardrail is not None else _redact_everything
+
+
+def _content_filter(callback: object) -> "ContentFilterGuardrail | None":
+    from litellm.proxy.guardrails.guardrail_hooks.litellm_content_filter.content_filter import (
+        ContentFilterGuardrail,
+    )
+
+    return callback if isinstance(callback, ContentFilterGuardrail) else None
+
+
+def _dlp_event(
+    data: Mapping[str, object],
+    user_api_key_dict: UserAPIKeyAuth | None,
+    guardrail_name: str | None,
+    action: Literal["route", "block"],
+    matched_rules: tuple[str, ...],
+    routed_model_group: str | None,
+) -> DLPEvent:
+    return DLPEvent(
+        request_id=str(data.get("litellm_call_id") or uuid.uuid4()),
+        start_time=datetime.now(timezone.utc),
+        api_key=(user_api_key_dict.api_key or "") if user_api_key_dict else "",
+        team_id=user_api_key_dict.team_id if user_api_key_dict else None,
+        guardrail_name=guardrail_name or "",
+        action=action,
+        matched_rules=matched_rules,
+        model_group=str(data.get("model") or ""),
+        routed_model_group=routed_model_group,
+        masked_messages=masked_messages_json(data.get("messages"), _storage_mask(guardrail_name)),
+    )
+
+
 class ProxyLogging:
     """
     Logging/Custom Handlers for proxy.
@@ -2813,6 +2882,7 @@ class ProxyLogging:
         user_api_key_cache: UserApiKeyCache,
         premium_user: bool = False,
         hook_cache: DualCache | None = None,
+        dlp_event_log: DLPEventLog | None = None,
     ):
         ## INITIALIZE  LITELLM CALLBACKS ##
         self.call_details: dict = {}
@@ -2820,6 +2890,7 @@ class ProxyLogging:
         self.hook_cache: Final = (
             hook_cache if hook_cache is not None else HookCache(auth_cache=lambda: user_api_key_cache)
         )
+        self.dlp_event_log: Final = dlp_event_log or DLPEventLog(_dlp_event_table)
         self.internal_usage_cache: InternalUsageCache = InternalUsageCache(
             dual_cache=DualCache(default_in_memory_ttl=1)  # ping redis cache every 1s
         )
@@ -4325,6 +4396,10 @@ class ProxyLogging:
         except SensitiveDataRouteException as e:
             if run.deferred is None:
                 run.deferred = e
+        except HTTPException as e:
+            if data is not None:
+                self._record_dlp_block(callback, data, run.user_api_key_dict, e)
+            raise
 
         end_time: Final = time.time()
         duration: Final = end_time - start_time
@@ -4380,6 +4455,8 @@ class ProxyLogging:
                 event_type=GuardrailEventHooks.pre_call,
             )
         except BaseException as e:
+            if isinstance(e, HTTPException):
+                self._record_dlp_block(callback, data, run.user_api_key_dict, e)
             slot.append(e)
             if _exception_changes_request_flow(e):
                 return
@@ -4389,9 +4466,9 @@ class ProxyLogging:
     async def _handle_sensitive_data_route_exception(
         self,
         exc: SensitiveDataRouteException,
-        data: dict | None,
+        data: dict[str, object] | None,  # mutable-ok: the live proxy request dict
         user_api_key_dict: UserAPIKeyAuth | None,
-    ) -> dict | None:
+    ) -> dict[str, object] | None:  # mutable-ok: the live proxy request dict
         """
         Handle SensitiveDataRouteException by rerouting the current request to
         the target model and, when sticky_session_routing is enabled, persisting
@@ -4426,15 +4503,21 @@ class ProxyLogging:
                     exc.session_id,
                 )
 
+        self.dlp_event_log.record(
+            _dlp_event(
+                data, user_api_key_dict, exc.guardrail_name, "route", routed_rules(exc.detection_info), route_to_model
+            )
+        )
         original_model: Final = data.get("model")
         data["model"] = route_to_model
 
-        metadata: Final = data.get("metadata") or {}
-        metadata["sensitive_data_routing_applied"] = True
-        metadata["sensitive_data_routing_original_model"] = original_model
-        metadata["sensitive_data_routing_guardrail"] = exc.guardrail_name
-        metadata["sensitive_data_routing_detection_info"] = exc.detection_info
-        data["metadata"] = metadata
+        data["metadata"] = {
+            **(_request_dict(data.get("metadata")) or {}),
+            "sensitive_data_routing_applied": True,
+            "sensitive_data_routing_original_model": original_model,
+            "sensitive_data_routing_guardrail": exc.guardrail_name,
+            "sensitive_data_routing_detection_info": exc.detection_info,
+        }
 
         return data
 
@@ -5004,12 +5087,44 @@ class ProxyLogging:
             if call_type == CallTypes.call_mcp_tool.value
             else user_api_key_dict
         )
-        return self._run_during_call_guardrail(
-            callback=callback,
-            data=data,
-            user_api_key_dict=user_api_key_dict,
-            user_api_key_auth_dict=user_api_key_auth_dict,
-            call_type=call_type,
+        return self._recording_dlp_block(
+            callback,
+            data,
+            user_api_key_dict,
+            self._run_during_call_guardrail(
+                callback=callback,
+                data=data,
+                user_api_key_dict=user_api_key_dict,
+                user_api_key_auth_dict=user_api_key_auth_dict,
+                call_type=call_type,
+            ),
+        )
+
+    async def _recording_dlp_block(
+        self,
+        callback: CustomGuardrail,
+        data: dict[str, object],
+        user_api_key_dict: UserAPIKeyAuth | None,
+        guardrail_run: Awaitable[object],
+    ) -> object:
+        try:
+            return await guardrail_run
+        except HTTPException as e:
+            self._record_dlp_block(callback, data, user_api_key_dict, e)
+            raise
+
+    def _record_dlp_block(
+        self,
+        callback: object,
+        data: dict[str, object],
+        user_api_key_dict: UserAPIKeyAuth | None,
+        exc: HTTPException,
+    ) -> None:
+        content_filter: Final = _content_filter(callback)
+        if content_filter is None:
+            return
+        self.dlp_event_log.record(
+            _dlp_event(data, user_api_key_dict, content_filter.guardrail_name, "block", blocked_rules(exc.detail), None)
         )
 
     async def _run_during_call_guardrail(

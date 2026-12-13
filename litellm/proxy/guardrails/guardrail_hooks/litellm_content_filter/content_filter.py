@@ -8,6 +8,7 @@ to detect and block/mask sensitive content.
 import asyncio
 import bisect
 import contextvars
+import functools
 import itertools
 import json
 import os
@@ -1113,7 +1114,7 @@ class ContentFilterGuardrail(CustomGuardrail):
                 matched_text = text[start:end]
                 pattern_name = pattern_entry["pattern_name"]
                 action = pattern_entry["action"]
-                verbose_proxy_logger.debug("Pattern '%s' matched: %s...", pattern_name, matched_text[:20])
+                verbose_proxy_logger.debug("Pattern '%s' matched", pattern_name)
                 return (matched_text, pattern_name, action)
         return None
 
@@ -1667,6 +1668,28 @@ class ContentFilterGuardrail(CustomGuardrail):
         translating escaped '*' into '.?'.
         """
         return re.escape(keyword).replace(r"\*", ".?")
+
+    def masked_for_storage(self, text: str) -> str:
+        """Every pattern match and keyword in `text` replaced by its redaction tag, whatever the rule's action."""
+        spans: Final = _merge_redaction_spans(
+            itertools.chain.from_iterable(
+                self._rule_spans(text, index, entry) for index, entry in enumerate(self.compiled_patterns)
+            )
+        )
+        keywords: Final = (*self.blocked_words, *self.category_keywords, *self.always_block_category_keywords)
+        return functools.reduce(
+            lambda masked, keyword: re.sub(
+                self._keyword_to_regex_pattern(keyword), self.keyword_redaction_tag, masked, flags=re.IGNORECASE
+            ),
+            keywords,
+            _redacted_text(spans, self.pattern_redaction_format).render(text),
+        )
+
+    def _rule_spans(self, text: str, index: int, entry: CompiledPatternEntry) -> tuple[_RedactionSpan, ...]:
+        return tuple(
+            _RedactionSpan(start, end, index, entry["pattern_name"])
+            for start, end in self._find_pattern_spans(text, entry)
+        )
 
     def _mask_content(self, text: str, pattern_name: str) -> str:
         """
