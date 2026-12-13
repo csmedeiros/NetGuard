@@ -262,6 +262,7 @@ TIME_SCOPED_TABLES: Final = MappingProxyType(
         "LiteLLM_AuditLog": ("updated_at",),
         "LiteLLM_DeletedTeamTable": ("deleted_at",),
         "LiteLLM_DeletedVerificationToken": ("deleted_at",),
+        "LiteLLM_DLPEventLogs": ("startTime",),
     }
 )
 SCOPE_SLACK: Final = timedelta(seconds=5)

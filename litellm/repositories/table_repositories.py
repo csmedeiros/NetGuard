@@ -260,6 +260,10 @@ class SpendLogGuardrailIndexRepository(PrismaTableRepository["prisma_models.Lite
     table_name = "litellm_spendlogguardrailindex"
 
 
+class DLPEventLogsRepository(PrismaTableRepository["prisma_models.LiteLLM_DLPEventLogs"]):
+    table_name = "litellm_dlpeventlogs"
+
+
 class UserNotificationsRepository(PrismaTableRepository["prisma_models.LiteLLM_UserNotifications"]):
     table_name = "litellm_usernotifications"
 
