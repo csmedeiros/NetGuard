@@ -9347,6 +9347,7 @@
         "costOptimization": "Cost Optimization",
         "logs": "Logs",
         "guardrailsMonitor": "Guardrails Monitor",
+        "dlp": "DLP events",
         "teams": "Teams",
         "projects": "Projects",
         "internalUsers": "Internal Users",
@@ -13548,6 +13549,28 @@
         "nonStreaming": "Non-streaming only"
       }
     }
+  },
+  "dlpDashboard": {
+    "title": "DLP events",
+    "description": "Prompts that DLP guardrails routed or blocked. Days follow {{timeZone}}.",
+    "total": "Events",
+    "routed": "Routed",
+    "blocked": "Blocked",
+    "protectedShare": "Protected share",
+    "versusPrevious": "{{change}} vs previous period",
+    "noPrevious": "No events in the previous period",
+    "trend": "Events per day",
+    "byTeam": "By team",
+    "byRule": "By rule",
+    "byDestination": "By destination",
+    "team": "Team",
+    "rule": "Rule",
+    "destination": "Destination",
+    "events": "Events",
+    "noTeam": "No team",
+    "empty": "No DLP events in this period.",
+    "rangeTooLong": "Pick a period of at most {{days}} days.",
+    "loadError": "Could not load DLP events."
   },
   "guardrailsMonitor": {
     "page": {

@@ -19249,7 +19249,8 @@
           "description": "Action to take when content filter detects a match",
           "enum": [
             "BLOCK",
-            "MASK"
+            "MASK",
+            "ROUTE"
           ],
           "title": "ContentFilterAction",
           "type": "string"
@@ -19379,6 +19380,217 @@
             "guardrail"
           ],
           "title": "CreateGuardrailRequest",
+          "type": "object"
+        },
+        "DLPCount": {
+          "properties": {
+            "count": {
+              "title": "Count",
+              "type": "integer"
+            },
+            "key": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Key"
+            }
+          },
+          "required": [
+            "key",
+            "count"
+          ],
+          "title": "DLPCount",
+          "type": "object"
+        },
+        "DLPEventRow": {
+          "properties": {
+            "action": {
+              "title": "Action",
+              "type": "string"
+            },
+            "api_key": {
+              "title": "Api Key",
+              "type": "string"
+            },
+            "id": {
+              "title": "Id",
+              "type": "string"
+            },
+            "masked_messages": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "matched_rules": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Matched Rules",
+              "type": "array"
+            },
+            "model_group": {
+              "title": "Model Group",
+              "type": "string"
+            },
+            "routed_model_group": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Routed Model Group"
+            },
+            "start_time": {
+              "title": "Start Time",
+              "type": "string"
+            },
+            "team_id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Team Id"
+            }
+          },
+          "required": [
+            "id",
+            "start_time",
+            "team_id",
+            "api_key",
+            "action",
+            "matched_rules",
+            "model_group",
+            "routed_model_group",
+            "masked_messages"
+          ],
+          "title": "DLPEventRow",
+          "type": "object"
+        },
+        "DLPEventsResponse": {
+          "properties": {
+            "events": {
+              "items": {
+                "$ref": "#/components/schemas/DLPEventRow"
+              },
+              "title": "Events",
+              "type": "array"
+            },
+            "page": {
+              "title": "Page",
+              "type": "integer"
+            },
+            "page_size": {
+              "title": "Page Size",
+              "type": "integer"
+            },
+            "total": {
+              "title": "Total",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "events",
+            "total",
+            "page",
+            "page_size"
+          ],
+          "title": "DLPEventsResponse",
+          "type": "object"
+        },
+        "DLPOverviewResponse": {
+          "properties": {
+            "by_destination": {
+              "items": {
+                "$ref": "#/components/schemas/DLPCount"
+              },
+              "title": "By Destination",
+              "type": "array"
+            },
+            "by_rule": {
+              "items": {
+                "$ref": "#/components/schemas/DLPCount"
+              },
+              "title": "By Rule",
+              "type": "array"
+            },
+            "by_team": {
+              "items": {
+                "$ref": "#/components/schemas/DLPCount"
+              },
+              "title": "By Team",
+              "type": "array"
+            },
+            "previous_total": {
+              "title": "Previous Total",
+              "type": "integer"
+            },
+            "protected_share": {
+              "title": "Protected Share",
+              "type": "number"
+            },
+            "total": {
+              "title": "Total",
+              "type": "integer"
+            },
+            "totals": {
+              "additionalProperties": {
+                "type": "integer"
+              },
+              "title": "Totals",
+              "type": "object"
+            },
+            "trend": {
+              "items": {
+                "$ref": "#/components/schemas/DLPTrendPoint"
+              },
+              "title": "Trend",
+              "type": "array"
+            }
+          },
+          "required": [
+            "totals",
+            "total",
+            "protected_share",
+            "previous_total",
+            "trend",
+            "by_team",
+            "by_rule",
+            "by_destination"
+          ],
+          "title": "DLPOverviewResponse",
+          "type": "object"
+        },
+        "DLPTrendPoint": {
+          "properties": {
+            "action": {
+              "title": "Action",
+              "type": "string"
+            },
+            "count": {
+              "title": "Count",
+              "type": "integer"
+            },
+            "day": {
+              "title": "Day",
+              "type": "string"
+            }
+          },
+          "required": [
+            "day",
+            "action",
+            "count"
+          ],
+          "title": "DLPTrendPoint",
           "type": "object"
         },
         "DecisionModelCheck": {
@@ -23249,6 +23461,271 @@
             }
           ],
           "summary": "Apply Guardrail",
+          "tags": [
+            "guardrails"
+          ]
+        }
+      },
+      "/dlp/events": {
+        "get": {
+          "description": "List masked DLP events, newest first. The original prompt is never stored, so it is never returned.",
+          "operationId": "dlp_events_dlp_events_get",
+          "parameters": [
+            {
+              "description": "YYYY-MM-DD in tz",
+              "in": "query",
+              "name": "start_date",
+              "required": false,
+              "schema": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "YYYY-MM-DD in tz",
+                "title": "Start Date"
+              }
+            },
+            {
+              "description": "YYYY-MM-DD in tz, inclusive",
+              "in": "query",
+              "name": "end_date",
+              "required": false,
+              "schema": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "YYYY-MM-DD in tz, inclusive",
+                "title": "End Date"
+              }
+            },
+            {
+              "in": "query",
+              "name": "team_id",
+              "required": false,
+              "schema": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Team Id"
+              }
+            },
+            {
+              "description": "IANA time zone of the dates",
+              "in": "query",
+              "name": "tz",
+              "required": false,
+              "schema": {
+                "default": "UTC",
+                "description": "IANA time zone of the dates",
+                "title": "Tz",
+                "type": "string"
+              }
+            },
+            {
+              "in": "query",
+              "name": "action",
+              "required": false,
+              "schema": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "route",
+                      "block"
+                    ],
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Action"
+              }
+            },
+            {
+              "in": "query",
+              "name": "rule",
+              "required": false,
+              "schema": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Rule"
+              }
+            },
+            {
+              "in": "query",
+              "name": "page",
+              "required": false,
+              "schema": {
+                "default": 1,
+                "minimum": 1,
+                "title": "Page",
+                "type": "integer"
+              }
+            },
+            {
+              "in": "query",
+              "name": "page_size",
+              "required": false,
+              "schema": {
+                "default": 50,
+                "maximum": 100,
+                "minimum": 1,
+                "title": "Page Size",
+                "type": "integer"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/DLPEventsResponse"
+                  }
+                }
+              },
+              "description": "Successful Response"
+            },
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              },
+              "description": "Validation Error"
+            }
+          },
+          "security": [
+            {
+              "APIKeyHeader": []
+            }
+          ],
+          "summary": "Dlp Events",
+          "tags": [
+            "guardrails"
+          ]
+        }
+      },
+      "/dlp/events/overview": {
+        "get": {
+          "description": "Totals, trend, and breakdowns of DLP events for the caller's teams.",
+          "operationId": "dlp_events_overview_dlp_events_overview_get",
+          "parameters": [
+            {
+              "description": "YYYY-MM-DD in tz",
+              "in": "query",
+              "name": "start_date",
+              "required": false,
+              "schema": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "YYYY-MM-DD in tz",
+                "title": "Start Date"
+              }
+            },
+            {
+              "description": "YYYY-MM-DD in tz, inclusive",
+              "in": "query",
+              "name": "end_date",
+              "required": false,
+              "schema": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "YYYY-MM-DD in tz, inclusive",
+                "title": "End Date"
+              }
+            },
+            {
+              "in": "query",
+              "name": "team_id",
+              "required": false,
+              "schema": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Team Id"
+              }
+            },
+            {
+              "description": "IANA time zone of the dates and of the daily trend",
+              "in": "query",
+              "name": "tz",
+              "required": false,
+              "schema": {
+                "default": "UTC",
+                "description": "IANA time zone of the dates and of the daily trend",
+                "title": "Tz",
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/DLPOverviewResponse"
+                  }
+                }
+              },
+              "description": "Successful Response"
+            },
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              },
+              "description": "Validation Error"
+            }
+          },
+          "security": [
+            {
+              "APIKeyHeader": []
+            }
+          ],
+          "summary": "Dlp Events Overview",
           "tags": [
             "guardrails"
           ]

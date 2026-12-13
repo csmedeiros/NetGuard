@@ -5280,6 +5280,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/dlp/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Dlp Events
+         * @description List masked DLP events, newest first. The original prompt is never stored, so it is never returned.
+         */
+        get: operations["dlp_events_dlp_events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/dlp/events/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Dlp Events Overview
+         * @description Totals, trend, and breakdowns of DLP events for the caller's teams.
+         */
+        get: operations["dlp_events_overview_dlp_events_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/email/event_settings": {
         parameters: {
             query?: never;
@@ -35100,7 +35140,7 @@ export interface components {
          * @description Action to take when content filter detects a match
          * @enum {string}
          */
-        ContentFilterAction: "BLOCK" | "MASK";
+        ContentFilterAction: "BLOCK" | "MASK" | "ROUTE";
         /**
          * ContentFilterCategoryConfig
          * @description category: "harmful_self_harm"
@@ -35978,6 +36018,74 @@ export interface components {
              * @description Set to false to disable SSL verification (e.g., for self-signed certificates)
              */
             ssl_verify?: string | null;
+        };
+        /** DLPCount */
+        DLPCount: {
+            /** Count */
+            count: number;
+            /** Key */
+            key: string | null;
+        };
+        /** DLPEventRow */
+        DLPEventRow: {
+            /** Action */
+            action: string;
+            /** Api Key */
+            api_key: string;
+            /** Id */
+            id: string;
+            masked_messages: components["schemas"]["JsonValue"];
+            /** Matched Rules */
+            matched_rules: string[];
+            /** Model Group */
+            model_group: string;
+            /** Routed Model Group */
+            routed_model_group: string | null;
+            /** Start Time */
+            start_time: string;
+            /** Team Id */
+            team_id: string | null;
+        };
+        /** DLPEventsResponse */
+        DLPEventsResponse: {
+            /** Events */
+            events: components["schemas"]["DLPEventRow"][];
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /** Total */
+            total: number;
+        };
+        /** DLPOverviewResponse */
+        DLPOverviewResponse: {
+            /** By Destination */
+            by_destination: components["schemas"]["DLPCount"][];
+            /** By Rule */
+            by_rule: components["schemas"]["DLPCount"][];
+            /** By Team */
+            by_team: components["schemas"]["DLPCount"][];
+            /** Previous Total */
+            previous_total: number;
+            /** Protected Share */
+            protected_share: number;
+            /** Total */
+            total: number;
+            /** Totals */
+            totals: {
+                [key: string]: number;
+            };
+            /** Trend */
+            trend: components["schemas"]["DLPTrendPoint"][];
+        };
+        /** DLPTrendPoint */
+        DLPTrendPoint: {
+            /** Action */
+            action: string;
+            /** Count */
+            count: number;
+            /** Day */
+            day: string;
         };
         /** DailyActivityKeyPageResponse */
         DailyActivityKeyPageResponse: {
@@ -67310,6 +67418,84 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dlp_events_dlp_events_get: {
+        parameters: {
+            query?: {
+                /** @description YYYY-MM-DD in tz */
+                start_date?: string | null;
+                /** @description YYYY-MM-DD in tz, inclusive */
+                end_date?: string | null;
+                team_id?: string | null;
+                /** @description IANA time zone of the dates */
+                tz?: string;
+                action?: ("route" | "block") | null;
+                rule?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DLPEventsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dlp_events_overview_dlp_events_overview_get: {
+        parameters: {
+            query?: {
+                /** @description YYYY-MM-DD in tz */
+                start_date?: string | null;
+                /** @description YYYY-MM-DD in tz, inclusive */
+                end_date?: string | null;
+                team_id?: string | null;
+                /** @description IANA time zone of the dates and of the daily trend */
+                tz?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DLPOverviewResponse"];
                 };
             };
             /** @description Validation Error */
