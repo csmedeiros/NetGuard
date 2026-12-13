@@ -2044,7 +2044,7 @@ const ChatUI: React.FC<ChatUIProps> = ({
 
                   {endpointType === EndpointType.RESPONSES && codeInterpreter.enabled && (
                     <div className="mb-2 space-y-2">
-                      <div className="flex items-center justify-between rounded-lg border border-info/20 bg-linear-to-r from-blue-50 to-purple-50 px-3 py-2 dark:from-blue-950 dark:to-purple-950">
+                      <div className="flex items-center justify-between rounded-lg border border-info/20 bg-linear-to-r from-info/10 to-purple-50 px-3 py-2 dark:to-purple-950">
                         <div className="flex items-center gap-2">
                           {isLoading ? (
                             <>

@@ -15,7 +15,6 @@ interface PolicyTemplateCardProps {
   description: string;
   icon: React.ComponentType<{ className?: string }>;
   iconColor: string;
-  iconBg: string;
   guardrails: string[];
   tags: string[];
   inherits?: string;
@@ -23,12 +22,22 @@ interface PolicyTemplateCardProps {
   onUseTemplate: () => void;
 }
 
+const TEMPLATE_TONES: readonly (readonly [RegExp, string])[] = [
+  [/red|rose|destructive/, "bg-destructive/10 text-destructive"],
+  [/orange|amber|yellow|warning/, "bg-warning/10 text-warning"],
+  [/emerald|green|teal|success/, "bg-success/10 text-success"],
+  [/blue|sky|cyan|info/, "bg-info/10 text-info"],
+  [/indigo|purple|violet|primary/, "bg-primary/10 text-primary"],
+];
+
+export const templateTone = (iconColor: string): string =>
+  TEMPLATE_TONES.find(([hue]) => hue.test(iconColor))?.[1] ?? "bg-muted text-muted-foreground";
+
 const PolicyTemplateCard: React.FC<PolicyTemplateCardProps> = ({
   title,
   description,
   icon: Icon,
   iconColor,
-  iconBg,
   guardrails,
   tags,
   inherits,
@@ -40,8 +49,8 @@ const PolicyTemplateCard: React.FC<PolicyTemplateCardProps> = ({
     <Card className="h-full transition-shadow hover:shadow-md">
       <CardContent className="flex h-full flex-col">
         <div className="mb-4 flex items-start justify-between">
-          <div className={`rounded-lg p-2 ${iconBg}`}>
-            <Icon className={`size-6 ${iconColor}`} />
+          <div className={`rounded-lg p-2 ${templateTone(iconColor)}`}>
+            <Icon className="size-6" />
           </div>
           <Badge variant="outline">{t("policies.templates.complexity", { level: complexity })}</Badge>
         </div>
@@ -246,7 +255,6 @@ const PolicyTemplates: React.FC<PolicyTemplatesProps> = ({
                 description={template.description}
                 icon={iconMap[template.icon] || ShieldCheck}
                 iconColor={template.iconColor}
-                iconBg={template.iconBg}
                 guardrails={template.guardrails}
                 tags={template.tags || []}
                 inherits={template.inherits}

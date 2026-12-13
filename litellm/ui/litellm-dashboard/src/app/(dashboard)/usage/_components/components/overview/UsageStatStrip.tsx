@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo } from "react";
+import { BRAND_CHART_COLOR } from "@/components/shared/charts/colors";
 import type { TFunction } from "i18next";
 import { Trans, useTranslation } from "react-i18next";
 import type { DailyData } from "@/components/UsagePage/types";
@@ -9,7 +10,7 @@ import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/compone
 import { dailyTotals, type OverviewTotals } from "./overviewData";
 import { PANEL_INSET_X, Sparkline, Stat } from "./Primitives";
 
-const BRAND = "#2b3fd6";
+const BRAND = BRAND_CHART_COLOR;
 const ONE_DECIMAL = { minimumFractionDigits: 1, maximumFractionDigits: 1 } as const;
 const FOUR_DECIMALS = { minimumFractionDigits: 4, maximumFractionDigits: 4 } as const;
 const MILLISECONDS = { style: "unit", unit: "millisecond", unitDisplay: "narrow", maximumFractionDigits: 0 } as const;

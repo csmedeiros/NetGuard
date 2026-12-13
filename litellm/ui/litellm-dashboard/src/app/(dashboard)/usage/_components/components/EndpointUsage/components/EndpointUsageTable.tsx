@@ -67,7 +67,7 @@ const EndpointUsageTable: React.FC<EndpointUsageTableProps> = ({ endpointData })
                 aria-label={t("usage.endpointUsage.table.successfulRequests")}
               >
                 <MeterTrack className={failurePercentage > 0 ? "h-1 bg-destructive/70" : "h-1"}>
-                  <MeterIndicator className="bg-[#2b3fd6]" />
+                  <MeterIndicator className="bg-chart-1" />
                 </MeterTrack>
               </Meter>
             </div>

@@ -293,7 +293,7 @@ function QuickConnectDialog({ onQuickConnect }: { onQuickConnect: (url: string) 
           />
           <p className="m-0 text-xs text-muted-foreground">{t("moyai.landing.quickConnect.hint")}</p>
           {error && (
-            <p role="alert" className="m-0 text-xs text-red-500">
+            <p role="alert" className="m-0 text-xs text-destructive">
               {error}
             </p>
           )}

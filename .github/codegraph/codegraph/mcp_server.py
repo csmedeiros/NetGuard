@@ -410,7 +410,9 @@ def serve(cfg: Config) -> None:
             return json.dumps({"error": err.decode()[-2000:]})
         return out.decode()
 
-    if not cfg.db_path.exists():
+    if os.environ.get("CODEGRAPH_WATCH") == "1":
+        _start_watcher(cfg)
+    elif not cfg.db_path.exists():
         import subprocess
         import sys
         subprocess.Popen(
@@ -418,3 +420,21 @@ def serve(cfg: Config) -> None:
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, cwd=str(HOME), start_new_session=True)
 
     mcp.run("stdio")
+
+
+def _start_watcher(cfg: Config) -> None:
+    """Sobe `codegraph watch` como filho do MCP: reindexa a cada mudança e morre junto com a sessão."""
+    import atexit
+    import ctypes
+    import signal
+    import subprocess
+    import sys
+
+    def die_with_parent() -> None:
+        ctypes.CDLL("libc.so.6", use_errno=True).prctl(1, signal.SIGTERM)  # PR_SET_PDEATHSIG
+
+    log = open(cfg.data_dir / f"{cfg.name}.watch.log", "ab")
+    proc = subprocess.Popen(
+        [sys.executable, "-m", "codegraph", "--repo", str(cfg.repo), "watch"],
+        stdin=subprocess.DEVNULL, stdout=log, stderr=log, cwd=str(HOME), preexec_fn=die_with_parent)
+    atexit.register(proc.terminate)

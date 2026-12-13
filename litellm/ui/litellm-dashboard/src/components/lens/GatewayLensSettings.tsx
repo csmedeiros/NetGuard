@@ -277,7 +277,7 @@ function LensHeader({ admin, setup, connected }: { admin: boolean; setup: boolea
           <h1 className="text-2xl font-semibold tracking-tight">{productNames.lens}</h1>
           {connected && (
             <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-              <CircleCheck className="size-3.5 text-emerald-600" />
+              <CircleCheck className="size-3.5 text-success" />
               {t("lensCollection.connectedShort")}
             </span>
           )}

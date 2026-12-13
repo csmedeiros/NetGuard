@@ -57,7 +57,7 @@ function TraceExample({ highlighted, onHighlight }: EvidenceProps) {
                   className={cn(
                     "absolute inset-y-0 rounded-sm",
                     linked && styles.evidenceBar,
-                    item.failed ? "bg-rose-400" : "bg-indigo-600 dark:bg-indigo-400",
+                    item.failed ? "bg-destructive" : "bg-primary",
                   )}
                   style={{
                     left: `${(item.start / 14.2) * 100}%`,
@@ -131,7 +131,7 @@ function FindingExamples({ highlighted, onHighlight }: EvidenceProps) {
               aria-pressed={highlighted}
               onClick={onHighlight}
             >
-              <span aria-hidden="true" className="mt-1.5 size-2 shrink-0 rounded-full bg-rose-500" />
+              <span aria-hidden="true" className="mt-1.5 size-2 shrink-0 rounded-full bg-destructive" />
               {t("lensWorkspace.introduction.claimTitle")}
             </button>
           </h4>
@@ -147,7 +147,7 @@ function FindingExamples({ highlighted, onHighlight }: EvidenceProps) {
         </article>
         <article className="pt-3">
           <h4 className="flex items-start gap-2 text-sm font-semibold">
-            <span aria-hidden="true" className="mt-1.5 size-2 shrink-0 rounded-full bg-amber-500" />
+            <span aria-hidden="true" className="mt-1.5 size-2 shrink-0 rounded-full bg-warning" />
             {t("lensWorkspace.introduction.followupTitle")}
           </h4>
           <div className="ml-4 mt-1.5 space-y-1.5 text-sm leading-4.5 text-muted-foreground">

@@ -69,7 +69,7 @@ export const colorForModel = (model: string, colorByModel: ReadonlyMap<string, s
   return stackedUsageColor(hash);
 };
 
-export const OTHER_COLOR = "#94a3b8";
+export const OTHER_COLOR = "var(--chart-2)";
 const OTHER_SERIES: ParseKeys = "usage.overview.otherSeries";
 
 export interface SeriesDay extends Record<string, unknown> {
