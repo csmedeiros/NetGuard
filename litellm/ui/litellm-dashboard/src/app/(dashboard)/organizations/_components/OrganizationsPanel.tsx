@@ -119,7 +119,7 @@ const OrganizationsPanel: React.FC<OrganizationsPanelProps> = ({ userRole, acces
                     href="https://www.litellm.ai/#pricing"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-primary underline underline-offset-4"
+                    className="text-primary underline underline-offset-4 hover:decoration-2"
                   />
                 ),
               }}
