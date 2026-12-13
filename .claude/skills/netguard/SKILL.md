@@ -57,6 +57,7 @@ flowchart TD
 | Fluxo A para B, impacto de uma mudança | `netguard-flows` + `netguard-explore` | Somente leitura. Medir impacto não autoriza a mudança |
 | Testes de X, por que está assim, código morto, chave de dict | `netguard-maintenance` + `netguard-explore` | Somente leitura. Código morto só se as duas fontes vierem vazias |
 | Planejar um milestone, validar conceito com PoC, quebrar demanda grande em entregas | `netguard-milestone-plan` + `netguard-explore` | Só planeja e escreve cards. Não executa nem cria projeto |
+| Gravar vídeo de evidência de uma jornada da UI | `evidence-recording` | Não salva nada em produção. Segredos só por env |
 | Executar ou continuar um milestone planejado | `netguard-autopilot` + `netguard-explore` | Só sobre milestone com plano pronto. Nunca faz merge na `main` |
 
 ## Disponibilidade
