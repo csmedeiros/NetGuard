@@ -582,7 +582,7 @@ async def test_list_guardrails_v2_admin_viewer_sees_guardrails_of_teams_they_are
         mock_in_memory_handler,
     )
     mock_get_user_team_ids = mocker.patch(
-        "litellm.proxy.guardrails.guardrail_endpoints._get_user_team_ids",
+        "litellm.proxy.guardrails.guardrail_endpoints.get_user_team_ids",
         AsyncMock(return_value=[]),
     )
 
@@ -629,7 +629,7 @@ async def test_list_guardrails_v2_masks_sensitive_data_for_admin_viewer(mocker):
         mock_in_memory_handler,
     )
     mocker.patch(
-        "litellm.proxy.guardrails.guardrail_endpoints._get_user_team_ids",
+        "litellm.proxy.guardrails.guardrail_endpoints.get_user_team_ids",
         AsyncMock(return_value=[]),
     )
 
@@ -3128,7 +3128,7 @@ async def test_register_guardrail_non_admin_cross_team_allowed(mocker):
     mock_prisma.db.litellm_guardrailstable.create = AsyncMock(return_value=created)
     mocker.patch("litellm.proxy.proxy_server.prisma_client", mock_prisma)
     mocker.patch(
-        "litellm.proxy.guardrails.guardrail_endpoints._get_user_team_ids",
+        "litellm.proxy.guardrails.guardrail_endpoints.get_user_team_ids",
         AsyncMock(return_value=["team-alpha", "team-beta"]),
     )
     req = RegisterGuardrailRequest(
@@ -3148,7 +3148,7 @@ async def test_register_guardrail_non_admin_cross_team_forbidden(mocker):
     """Non-admin gets 403 when registering for a team they are not a member of."""
     mocker.patch("litellm.proxy.proxy_server.prisma_client", mocker.Mock())
     mocker.patch(
-        "litellm.proxy.guardrails.guardrail_endpoints._get_user_team_ids",
+        "litellm.proxy.guardrails.guardrail_endpoints.get_user_team_ids",
         AsyncMock(return_value=["team-alpha"]),
     )
     req = RegisterGuardrailRequest(
@@ -3199,7 +3199,7 @@ async def test_list_guardrail_submissions_non_admin_scoped_to_own_teams(mocker):
     mock_prisma.db.litellm_guardrailstable.find_many = find_many
     mocker.patch("litellm.proxy.proxy_server.prisma_client", mock_prisma)
     mocker.patch(
-        "litellm.proxy.guardrails.guardrail_endpoints._get_user_team_ids",
+        "litellm.proxy.guardrails.guardrail_endpoints.get_user_team_ids",
         AsyncMock(return_value=["team-mine"]),
     )
     user = UserAPIKeyAuth(user_id="u1", user_role=LitellmUserRoles.INTERNAL_USER)
@@ -3224,7 +3224,7 @@ async def test_list_guardrail_submissions_non_admin_no_teams(mocker):
     mock_prisma.db.litellm_guardrailstable.find_many = find_many
     mocker.patch("litellm.proxy.proxy_server.prisma_client", mock_prisma)
     mocker.patch(
-        "litellm.proxy.guardrails.guardrail_endpoints._get_user_team_ids",
+        "litellm.proxy.guardrails.guardrail_endpoints.get_user_team_ids",
         AsyncMock(return_value=[]),
     )
     user = UserAPIKeyAuth(user_id="u1", user_role=LitellmUserRoles.INTERNAL_USER)
@@ -3241,7 +3241,7 @@ async def test_list_guardrail_submissions_non_admin_team_filter_forbidden(mocker
     """Non-admin caller filtering by a team they're not in gets 403."""
     mocker.patch("litellm.proxy.proxy_server.prisma_client", mocker.Mock())
     mocker.patch(
-        "litellm.proxy.guardrails.guardrail_endpoints._get_user_team_ids",
+        "litellm.proxy.guardrails.guardrail_endpoints.get_user_team_ids",
         AsyncMock(return_value=["team-mine"]),
     )
     user = UserAPIKeyAuth(user_id="u1", user_role=LitellmUserRoles.INTERNAL_USER)
@@ -3378,7 +3378,7 @@ async def test_get_guardrail_submission_non_admin_own_team(mocker):
     mock_prisma.db.litellm_guardrailstable.find_unique = AsyncMock(return_value=row)
     mocker.patch("litellm.proxy.proxy_server.prisma_client", mock_prisma)
     mocker.patch(
-        "litellm.proxy.guardrails.guardrail_endpoints._get_user_team_ids",
+        "litellm.proxy.guardrails.guardrail_endpoints.get_user_team_ids",
         AsyncMock(return_value=["team-mine"]),
     )
     user = UserAPIKeyAuth(user_id="u1", user_role=LitellmUserRoles.INTERNAL_USER)
@@ -3408,7 +3408,7 @@ async def test_get_guardrail_submission_non_admin_other_team_forbidden(mocker):
     mock_prisma.db.litellm_guardrailstable.find_unique = AsyncMock(return_value=row)
     mocker.patch("litellm.proxy.proxy_server.prisma_client", mock_prisma)
     mocker.patch(
-        "litellm.proxy.guardrails.guardrail_endpoints._get_user_team_ids",
+        "litellm.proxy.guardrails.guardrail_endpoints.get_user_team_ids",
         AsyncMock(return_value=["team-mine"]),
     )
     user = UserAPIKeyAuth(user_id="u1", user_role=LitellmUserRoles.INTERNAL_USER)
@@ -3437,7 +3437,7 @@ async def test_get_guardrail_submission_admin_viewer_other_team_allowed(mocker):
     mock_prisma.db.litellm_guardrailstable.find_unique = AsyncMock(return_value=row)
     mocker.patch("litellm.proxy.proxy_server.prisma_client", mock_prisma)
     mock_get_user_team_ids = mocker.patch(
-        "litellm.proxy.guardrails.guardrail_endpoints._get_user_team_ids",
+        "litellm.proxy.guardrails.guardrail_endpoints.get_user_team_ids",
         AsyncMock(return_value=[]),
     )
     user = UserAPIKeyAuth(user_id="viewer-1", user_role=LitellmUserRoles.PROXY_ADMIN_VIEW_ONLY)
