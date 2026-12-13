@@ -1,0 +1,31 @@
+# Daemon de reindexação automática do codegraph. Instância = nome do diretório em /root.
+#   systemctl enable --now codegraph@NetGuard
+# Os jobs rodam como subprocessos deste serviço e herdam os mesmos limites de cgroup.
+[Unit]
+Description=codegraph (TypeScript): indexação automática da UI de /root/%i em grafo de conhecimento
+After=local-fs.target
+
+[Service]
+Type=simple
+WorkingDirectory=/root/NetGuard/.github/codegraph
+EnvironmentFile=/root/NetGuard/.github/codegraph/deploy/%i.ts.env
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/root/NetGuard/.github/codegraph/bin/codegraph watch
+Restart=on-failure
+RestartSec=10
+
+# ---- limites de recursos (máquina: 2 vCPU, 8 GB, sem swap) ----
+# RAM: job completo medido em ~121 MB de RSS; o resto do limite absorve page cache.
+MemoryHigh=200M
+MemoryMax=256M
+MemorySwapMax=0
+# CPU: no máximo meia vCPU, e prioridade mínima frente aos demais serviços
+CPUQuota=50%
+CPUWeight=20
+Nice=15
+IOSchedulingClass=idle
+IOWeight=10
+TasksMax=32
+
+[Install]
+WantedBy=multi-user.target
