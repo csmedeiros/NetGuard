@@ -202,16 +202,16 @@ const getDisplayName = (entry: GuardrailInformation): string => {
 
 const ShieldIcon = () => (
   <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
-    <circle cx="20" cy="20" r="20" fill="#EEF2FF" />
+    <circle cx="20" cy="20" r="20" fill="color-mix(in oklab, var(--primary) 12%, transparent)" />
     <path
       d="M20 10l8 4v6c0 5.25-3.4 10.15-8 11.5C15.4 30.15 12 25.25 12 20v-6l8-4z"
-      stroke="#6366F1"
+      stroke="var(--primary)"
       strokeWidth="1.5"
       fill="none"
     />
     <path
       d="M16 20l3 3 5-6"
-      stroke="#6366F1"
+      stroke="var(--primary)"
       strokeWidth="1.5"
       strokeLinecap="round"
       strokeLinejoin="round"
@@ -222,22 +222,43 @@ const ShieldIcon = () => (
 
 const CheckCircleIcon = ({ className }: { className?: string }) => (
   <svg width="22" height="22" viewBox="0 0 22 22" fill="none" className={className}>
-    <circle cx="11" cy="11" r="10" stroke="#16A34A" strokeWidth="1.5" fill="#F0FDF4" />
-    <path d="M7 11l3 3 5-6" stroke="#16A34A" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    <circle
+      cx="11"
+      cy="11"
+      r="10"
+      stroke="var(--success)"
+      strokeWidth="1.5"
+      fill="color-mix(in oklab, var(--success) 12%, transparent)"
+    />
+    <path d="M7 11l3 3 5-6" stroke="var(--success)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
 
 const FailCircleIcon = ({ className }: { className?: string }) => (
   <svg width="22" height="22" viewBox="0 0 22 22" fill="none" className={className}>
-    <circle cx="11" cy="11" r="10" stroke="#DC2626" strokeWidth="1.5" fill="#FEF2F2" />
-    <path d="M8 8l6 6M14 8l-6 6" stroke="#DC2626" strokeWidth="1.5" strokeLinecap="round" />
+    <circle
+      cx="11"
+      cy="11"
+      r="10"
+      stroke="var(--destructive)"
+      strokeWidth="1.5"
+      fill="color-mix(in oklab, var(--destructive) 12%, transparent)"
+    />
+    <path d="M8 8l6 6M14 8l-6 6" stroke="var(--destructive)" strokeWidth="1.5" strokeLinecap="round" />
   </svg>
 );
 
 const FlagCircleIcon = ({ className }: { className?: string }) => (
   <svg width="22" height="22" viewBox="0 0 22 22" fill="none" className={className}>
-    <circle cx="11" cy="11" r="10" stroke="#D97706" strokeWidth="1.5" fill="#FFFBEB" />
-    <path d="M11 6.5v5M11 14.5v.5" stroke="#D97706" strokeWidth="1.5" strokeLinecap="round" />
+    <circle
+      cx="11"
+      cy="11"
+      r="10"
+      stroke="var(--warning)"
+      strokeWidth="1.5"
+      fill="color-mix(in oklab, var(--warning) 12%, transparent)"
+    />
+    <path d="M11 6.5v5M11 14.5v.5" stroke="var(--warning)" strokeWidth="1.5" strokeLinecap="round" />
   </svg>
 );
 
@@ -250,14 +271,21 @@ const OutcomeIcon = ({ outcome }: { outcome: EntryOutcome }) => {
 
 const PlayCircleIcon = () => (
   <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
-    <circle cx="11" cy="11" r="10" stroke="#3B82F6" strokeWidth="1.5" fill="#EFF6FF" />
-    <path d="M9 7.5l6 3.5-6 3.5V7.5z" fill="#3B82F6" />
+    <circle
+      cx="11"
+      cy="11"
+      r="10"
+      stroke="var(--info)"
+      strokeWidth="1.5"
+      fill="color-mix(in oklab, var(--info) 12%, transparent)"
+    />
+    <path d="M9 7.5l6 3.5-6 3.5V7.5z" fill="var(--info)" />
   </svg>
 );
 
 const GrayDotIcon = () => (
   <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
-    <circle cx="11" cy="11" r="5" fill="#9CA3AF" />
+    <circle cx="11" cy="11" r="5" fill="var(--muted-foreground)" />
   </svg>
 );
 
@@ -269,7 +297,13 @@ const ChevronIcon = ({ expanded }: { expanded: boolean }) => (
     fill="none"
     className={`transition-transform ${expanded ? "rotate-180" : ""}`}
   >
-    <path d="M6 8l4 4 4-4" stroke="#6B7280" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    <path
+      d="M6 8l4 4 4-4"
+      stroke="var(--muted-foreground)"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
   </svg>
 );
 

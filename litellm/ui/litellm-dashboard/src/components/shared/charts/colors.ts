@@ -26,10 +26,13 @@ export const CHART_COLOR_HEX = {
 export type ChartColor =
   | keyof typeof CHART_COLOR_HEX
   | `#${string}`
+  | "var(--destructive)"
+  | "var(--warning)"
+  | "var(--success)"
   | `var(--chart-${1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10})`;
 
 export const BRAND_CHART_COLOR = "var(--chart-1)" satisfies ChartColor;
-export const ALERT_CHART_COLOR = "var(--chart-3)" satisfies ChartColor;
+export const ALERT_CHART_COLOR = "var(--destructive)" satisfies ChartColor;
 
 export const DEFAULT_COLOR_CYCLE: readonly ChartColor[] = [
   "var(--chart-1)",
