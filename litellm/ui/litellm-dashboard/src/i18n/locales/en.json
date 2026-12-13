@@ -9347,6 +9347,7 @@
         "costOptimization": "Cost Optimization",
         "logs": "Logs",
         "guardrailsMonitor": "Guardrails Monitor",
+        "dlp": "DLP events",
         "teams": "Teams",
         "projects": "Projects",
         "internalUsers": "Internal Users",
@@ -9393,6 +9394,7 @@
       "lens": "Review agent activity and investigate patterns with supporting evidence",
       "lensSettings": "Choose whose requests appear in Lens and what they include",
       "guardrailsMonitor": "Monitor guardrail performance and view logs",
+      "dlp": "See prompts that DLP guardrails routed or blocked, by team, rule, and destination",
       "users": "Manage internal user accounts and permissions",
       "teams": "Create and manage teams for access control",
       "organizations": "Manage organizations and their members",
@@ -13547,6 +13549,44 @@
         "streaming": "Streaming only",
         "nonStreaming": "Non-streaming only"
       }
+    }
+  },
+  "dlpDashboard": {
+    "title": "DLP events",
+    "description": "Prompts that DLP guardrails routed or blocked. Days follow {{timeZone}}.",
+    "total": "Events",
+    "routed": "Routed",
+    "blocked": "Blocked",
+    "protectedShare": "Protected share",
+    "versusPrevious": "{{change}} vs previous period",
+    "noPrevious": "No events in the previous period",
+    "trend": "Events per day",
+    "byTeam": "By team",
+    "byRule": "By rule",
+    "byDestination": "By destination",
+    "team": "Team",
+    "rule": "Rule",
+    "destination": "Destination",
+    "events": "Events",
+    "noTeam": "No team",
+    "empty": "No DLP events in this period.",
+    "rangeTooLong": "Pick a period of at most {{days}} days.",
+    "loadError": "Could not load DLP events.",
+    "tabs": {
+      "overview": "Overview",
+      "events": "Events"
+    },
+    "columns": {
+      "time": "Time",
+      "action": "Action",
+      "model": "Requested model"
+    },
+    "filters": {
+      "all": "All"
+    },
+    "detail": {
+      "title": "Masked prompt",
+      "maskedOnly": "Only the masked prompt is stored. The original text is never saved."
     }
   },
   "guardrailsMonitor": {

@@ -147,6 +147,7 @@ const FRAMED_SEGMENTS: ReadonlyMap<string, keyof typeof PAGE_FRAME_CLASS_NAMES> 
   ["cost-tracking", "default"],
   ["customers", "default"],
   ["guardrails", "default"],
+  ["dlp", "default"],
   ["guardrails-monitor", "default"],
   ["home", "default"],
   ["logging-and-alerts", "default"],
