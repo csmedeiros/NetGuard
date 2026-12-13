@@ -137,6 +137,16 @@ _TREND_SQL: Final = (
 )
 
 
+def _local_midnight(day: date, zone: ZoneInfo) -> datetime:
+    return datetime.combine(day, time.min, tzinfo=zone).astimezone(timezone.utc)
+
+
+def previous_window(window: DLPWindow, zone: ZoneInfo) -> DLPWindow:
+    first_day: Final = window.start.astimezone(zone).date()
+    days: Final = (window.end_exclusive.astimezone(zone).date() - first_day).days
+    return DLPWindow(start=_local_midnight(first_day - timedelta(days=days), zone), end_exclusive=window.start)
+
+
 def _naive_utc(moment: datetime) -> str:
     return moment.astimezone(timezone.utc).replace(tzinfo=None).isoformat()
 
@@ -145,7 +155,7 @@ async def dlp_overview(
     db: RawQueries, window: DLPWindow, team_filter: TeamFilter, zone: ZoneInfo
 ) -> DLPOverviewResponse:
     teams: Final = None if team_filter is None else json.dumps(list(team_filter))
-    previous: Final = DLPWindow(start=window.start - (window.end_exclusive - window.start), end_exclusive=window.start)
+    previous: Final = previous_window(window, zone)
     args: Final = (_naive_utc(window.start), _naive_utc(window.end_exclusive), teams)
     by_action, prev, trend, by_team, by_rule, by_destination = await asyncio.gather(
         db.query_raw(_BY_ACTION, *args),
@@ -192,8 +202,8 @@ def resolve_window(
     if (end - start).days + 1 > DLP_MAX_RANGE_DAYS:
         return BadRequest(f"date range must be at most {DLP_MAX_RANGE_DAYS} days")
     return DLPWindow(
-        start=datetime.combine(start, time.min, tzinfo=zone).astimezone(timezone.utc),
-        end_exclusive=datetime.combine(end + timedelta(days=1), time.min, tzinfo=zone).astimezone(timezone.utc),
+        start=_local_midnight(start, zone),
+        end_exclusive=_local_midnight(end + timedelta(days=1), zone),
     )
 
 

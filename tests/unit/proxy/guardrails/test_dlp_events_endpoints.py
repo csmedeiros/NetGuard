@@ -23,6 +23,7 @@ from litellm.proxy.guardrails.dlp_events_endpoints import (
     resolve_window,
     resolve_zone,
     dlp_overview,
+    previous_window,
 )
 
 NOW: Final = datetime(2026, 12, 13, 15, tzinfo=timezone.utc)
@@ -248,3 +249,14 @@ async def test_overview_for_all_teams_sends_no_team_list() -> None:
     db = FakeDb()
     await dlp_overview(db, DLPWindow(start=_at(7, 0), end_exclusive=_at(14, 0)), None, UTC)
     assert all(args[2] is None for _, args in db.calls)
+
+
+def test_previous_window_keeps_local_midnight_across_a_dst_change() -> None:
+    new_york = ZoneInfo("America/New_York")
+    window = resolve_window("2027-03-15", "2027-03-21", new_york, NOW)
+    assert isinstance(window, DLPWindow)
+
+    previous = previous_window(window, new_york)
+
+    assert previous.start.astimezone(new_york) == datetime(2027, 3, 8, tzinfo=new_york)
+    assert previous.end_exclusive == window.start
