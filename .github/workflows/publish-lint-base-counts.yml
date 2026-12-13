@@ -11,7 +11,7 @@ name: Publish lint base counts
 on:
   push:
     branches:
-      - main
+      - master
   workflow_dispatch:
     inputs:
       ref:

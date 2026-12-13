@@ -1,15 +1,15 @@
 ---
 name: netguard
-description: Roteia pedidos de trabalho no NetGuard (/root/NetGuard) para as skills netguard-* de exploração de codebase e de milestone. Infere a rota pelo pedido e pelo contexto, pergunta só o que falta para decidir, carrega a skill escolhida sem copiar o procedimento dela e reporta capacidades indisponíveis sem fingir executá-las. Use no início de qualquer tarefa neste repositório, inclusive qualquer pergunta sobre o código.
+description: Roteia pedidos de trabalho no NetGuard (/root/NetGuard) para as skills netguard-* de exploração de codebase, de milestone e de criação de skills. Infere a rota pelo pedido e pelo contexto, pergunta só o que falta para decidir, carrega a skill escolhida sem copiar o procedimento dela e reporta capacidades indisponíveis sem fingir executá-las. Use no início de qualquer tarefa neste repositório, inclusive qualquer pergunta sobre o código.
 ---
 
 # NetGuard — roteador
 
 O `netguard` é um roteador fino. Carregue a skill escolhida com a Skill tool e siga o contrato dela. Não copie o procedimento dela aqui e não carregue todas as skills.
 
-**Regra obrigatória — card e PR:** toda mudança no repositório tem um card do Linear no time `CM`, sempre no projeto **NetGuard**, e entra na `main` só por PR. A branch se chama exatamente como o card, em maiúsculas (`CM-123`). Não use o nome em minúsculas que o botão de branch do Linear gera (`cm-123`): o check recusa. Sem card, crie ou peça um antes de editar. O ruleset da `main` recusa push direto e só libera o merge com todos os CIs obrigatórios verdes, incluindo `linear-branch-name`.
+**Regra obrigatória — card e PR:** toda mudança no repositório tem um card do Linear no time `CM`, sempre no projeto **NetGuard**, e entra na `master` só por PR. A branch se chama exatamente como o card, em maiúsculas (`CM-123`). Não use o nome em minúsculas que o botão de branch do Linear gera (`cm-123`): o check recusa. Sem card, crie ou peça um antes de editar. O ruleset da `master` recusa push direto e só libera o merge com todos os CIs obrigatórios verdes, incluindo `linear-branch-name`.
 
-**Regra obrigatória — sync com a main:** o hook `pre-push` (`litellm/scripts/githooks/pre-push`, ativado por `make install-hooks`) busca a `main` do remote e recusa o push de branch que não a contenha. Antes do push, faça `git fetch origin main` e `git merge origin/main` (ou rebase) na branch. Nunca contorne com `--no-verify`. Em clone ou worktree novo, rode `make install-hooks`, senão o hook não dispara.
+**Regra obrigatória — sync com a master:** o hook `pre-push` (`litellm/scripts/githooks/pre-push`, ativado por `make install-hooks`) busca a branch padrão do remote e recusa o push de branch que não a contenha. Antes do push, faça `git fetch origin master` e `git merge origin/master` (ou rebase) na branch. Nunca contorne com `--no-verify`. Em clone ou worktree novo, rode `make install-hooks`, senão o hook não dispara.
 
 ## Fluxo
 
@@ -27,6 +27,7 @@ flowchart TD
   ROUTE -->|testes, histórico, código morto, chave de dict| MAN[netguard-maintenance]
   ROUTE -->|planejar milestone, PoC, quebrar demanda grande| PLAN[netguard-milestone-plan]
   ROUTE -->|executar ou continuar milestone| AUTO[netguard-autopilot]
+  ROUTE -->|criar ou alterar skill do NetGuard| SKL[netguard-skill-create]
   PLAN --> EXP
   AUTO --> EXP
   UI --> EXP
@@ -57,7 +58,8 @@ flowchart TD
 | Fluxo A para B, impacto de uma mudança | `netguard-flows` + `netguard-explore` | Somente leitura. Medir impacto não autoriza a mudança |
 | Testes de X, por que está assim, código morto, chave de dict | `netguard-maintenance` + `netguard-explore` | Somente leitura. Código morto só se as duas fontes vierem vazias |
 | Planejar um milestone, validar conceito com PoC, quebrar demanda grande em entregas | `netguard-milestone-plan` + `netguard-explore` | Só planeja e escreve cards. Não executa nem cria projeto |
-| Executar ou continuar um milestone planejado | `netguard-autopilot` + `netguard-explore` | Só sobre milestone com plano pronto. Nunca faz merge na `main` |
+| Executar ou continuar um milestone planejado | `netguard-autopilot` + `netguard-explore` | Só sobre milestone com plano pronto. Nunca faz merge na `master` |
+| Criar ou alterar uma skill do NetGuard | `netguard-skill-create` | Só escreve em `.claude/skills/` do repo NetGuard e registra a rota aqui |
 
 ## Disponibilidade
 
@@ -74,4 +76,5 @@ A tabela acima é o único índice de capacidades do roteador. Confirme que a sk
 - "Por que esse retry foi adicionado?" -> `netguard-maintenance` (histórico).
 - "Quero entregar o rate limit por team em duas etapas" -> `netguard-milestone-plan`.
 - "Toca o M1" ou "continua o milestone" -> `netguard-autopilot`.
+- "Cria uma skill para medir performance" -> `netguard-skill-create`.
 - "Corrija esse bug" -> sem rota de entrega neste roteador. Explore com a rota adequada e reporte que a correção fica fora dele.

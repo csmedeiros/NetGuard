@@ -2,7 +2,7 @@ name: linear-branch-name
 
 on:
   pull_request:
-    branches: [main]
+    branches: [master]
     types: [opened, reopened, synchronize, edited]
 
 permissions: {}

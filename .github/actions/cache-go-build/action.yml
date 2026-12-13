@@ -17,7 +17,7 @@ runs:
   using: composite
   steps:
     - name: Restore and save the Go module and build caches
-      if: github.ref == 'refs/heads/main'
+      if: github.ref == 'refs/heads/master'
       uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
       with:
         path: |
@@ -28,7 +28,7 @@ runs:
           ${{ runner.os }}-go-
 
     - name: Restore the Go module and build caches
-      if: github.ref != 'refs/heads/main'
+      if: github.ref != 'refs/heads/master'
       uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
       with:
         path: |
