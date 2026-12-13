@@ -155,11 +155,19 @@ class _CategoryConfigView(TypedDict):
 def _configured_hooks(event_hook: object) -> frozenset[str]:
     match event_hook:
         case Mode():
-            return frozenset(_hook_names((*event_hook.tags.values(), event_hook.default)))
+            return frozenset(_hook_names(_flattened((*event_hook.tags.values(), event_hook.default))))
         case list() | tuple():
             return frozenset(_hook_names(_JSON_ENTRIES.validate_python(event_hook)))
         case _:
             return frozenset(_hook_names((event_hook,)))
+
+
+def _flattened(values: Iterable[object]) -> Iterator[object]:
+    for value in values:
+        if isinstance(value, list):
+            yield from _JSON_ENTRIES.validate_python(value)
+        else:
+            yield value
 
 
 def _hook_names(values: Iterable[object]) -> Iterator[str]:
@@ -169,8 +177,6 @@ def _hook_names(values: Iterable[object]) -> Iterator[str]:
                 yield value.value
             case str():
                 yield value
-            case list():
-                yield from _hook_names(_JSON_ENTRIES.validate_python(value))
             case _:
                 pass
 
