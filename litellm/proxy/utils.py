@@ -4397,18 +4397,8 @@ class ProxyLogging:
             if run.deferred is None:
                 run.deferred = e
         except HTTPException as e:
-            content_filter: Final = _content_filter(callback)
-            if content_filter is not None and data is not None:
-                self.dlp_event_log.record(
-                    _dlp_event(
-                        data,
-                        run.user_api_key_dict,
-                        content_filter.guardrail_name,
-                        "block",
-                        blocked_rules(e.detail),
-                        None,
-                    )
-                )
+            if data is not None:
+                self._record_dlp_block(callback, data, run.user_api_key_dict, e)
             raise
 
         end_time: Final = time.time()
@@ -4465,6 +4455,8 @@ class ProxyLogging:
                 event_type=GuardrailEventHooks.pre_call,
             )
         except BaseException as e:
+            if isinstance(e, HTTPException):
+                self._record_dlp_block(callback, data, run.user_api_key_dict, e)
             slot.append(e)
             if _exception_changes_request_flow(e):
                 return
@@ -5095,12 +5087,44 @@ class ProxyLogging:
             if call_type == CallTypes.call_mcp_tool.value
             else user_api_key_dict
         )
-        return self._run_during_call_guardrail(
-            callback=callback,
-            data=data,
-            user_api_key_dict=user_api_key_dict,
-            user_api_key_auth_dict=user_api_key_auth_dict,
-            call_type=call_type,
+        return self._recording_dlp_block(
+            callback,
+            data,
+            user_api_key_dict,
+            self._run_during_call_guardrail(
+                callback=callback,
+                data=data,
+                user_api_key_dict=user_api_key_dict,
+                user_api_key_auth_dict=user_api_key_auth_dict,
+                call_type=call_type,
+            ),
+        )
+
+    async def _recording_dlp_block(
+        self,
+        callback: CustomGuardrail,
+        data: dict[str, object],
+        user_api_key_dict: UserAPIKeyAuth | None,
+        guardrail_run: Awaitable[object],
+    ) -> object:
+        try:
+            return await guardrail_run
+        except HTTPException as e:
+            self._record_dlp_block(callback, data, user_api_key_dict, e)
+            raise
+
+    def _record_dlp_block(
+        self,
+        callback: object,
+        data: dict[str, object],
+        user_api_key_dict: UserAPIKeyAuth | None,
+        exc: HTTPException,
+    ) -> None:
+        content_filter: Final = _content_filter(callback)
+        if content_filter is None:
+            return
+        self.dlp_event_log.record(
+            _dlp_event(data, user_api_key_dict, content_filter.guardrail_name, "block", blocked_rules(exc.detail), None)
         )
 
     async def _run_during_call_guardrail(

@@ -44,14 +44,17 @@ def event(request_id: str) -> DLPEvent:
     )
 
 
-def _content_filter(cpf_action: ContentFilterAction) -> ContentFilterGuardrail:
+def _content_filter(
+    cpf_action: ContentFilterAction, event_hook: str = "pre_call", run_in_parallel: bool = False
+) -> ContentFilterGuardrail:
     return ContentFilterGuardrail(
         guardrail_name="dlp",
         patterns=[ContentFilterPattern(pattern_type="prebuilt", pattern_name="br_cpf", action=cpf_action)],
         blocked_words=[BlockedWord(keyword=FORBIDDEN_WORD, action=ContentFilterAction.BLOCK)],
         on_sensitive_data="route",
         sensitive_data_route_to_model="on-prem",
-        event_hook="pre_call",
+        event_hook=event_hook,
+        run_in_parallel=run_in_parallel,
         default_on=True,
     )
 
@@ -60,12 +63,13 @@ async def _send(guardrail: ContentFilterGuardrail, prompt: str, monkeypatch: pyt
     table: Final = RecordingTable()
     monkeypatch.setattr(litellm, "callbacks", [guardrail])
     proxy_logging: Final = ProxyLogging(user_api_key_cache=DualCache(), dlp_event_log=DLPEventLog(lambda: table))
+    user: Final = UserAPIKeyAuth(api_key="hashed-key", team_id="team-a")
+    data: Final = {"model": "main-model", "litellm_call_id": "req-1", "messages": [{"role": "user", "content": prompt}]}
     try:
-        await proxy_logging.pre_call_hook(
-            user_api_key_dict=UserAPIKeyAuth(api_key="hashed-key", team_id="team-a"),
-            data={"model": "main-model", "litellm_call_id": "req-1", "messages": [{"role": "user", "content": prompt}]},
-            call_type="completion",
-        )
+        if guardrail.event_hook == "during_call":
+            await proxy_logging.during_call_hook(data=data, user_api_key_dict=user, call_type="completion")
+        else:
+            await proxy_logging.pre_call_hook(user_api_key_dict=user, data=data, call_type="completion")
     except HTTPException:
         pass
     await asyncio.sleep(0)
@@ -87,9 +91,21 @@ async def test_a_rerouted_request_writes_one_masked_route_event(monkeypatch: pyt
 
 
 @pytest.mark.asyncio
-async def test_a_blocked_request_writes_one_masked_block_event(monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize(
+    ("cpf_action", "event_hook", "run_in_parallel"),
+    [
+        (ContentFilterAction.ROUTE, "pre_call", False),
+        (ContentFilterAction.ROUTE, "pre_call", True),
+        (ContentFilterAction.MASK, "during_call", False),
+    ],
+)
+async def test_a_blocked_request_writes_one_masked_block_event(
+    monkeypatch: pytest.MonkeyPatch, cpf_action: ContentFilterAction, event_hook: str, run_in_parallel: bool
+) -> None:
     table: Final = await _send(
-        _content_filter(ContentFilterAction.ROUTE), f"{FORBIDDEN_WORD} and cpf {CPF}", monkeypatch
+        _content_filter(cpf_action, event_hook, run_in_parallel),
+        f"{FORBIDDEN_WORD} and cpf {CPF}",
+        monkeypatch,
     )
 
     assert len(table.rows) == 1
@@ -134,3 +150,4 @@ async def test_a_failing_write_does_not_stop_later_batches() -> None:
     await asyncio.sleep(0)
 
     assert [row["request_id"] for row in table.rows] == ["failed", "second"]
+

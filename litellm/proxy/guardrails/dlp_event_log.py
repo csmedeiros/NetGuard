@@ -130,7 +130,10 @@ class DLPEventLog:
     async def _drain(self) -> None:
         while self._pending:
             batch, self._pending = self._pending, ()
-            await self._write(batch)
+            try:
+                await self._write(batch)
+            except Exception as e:  # noqa: BLE001  # one bad batch must not stop the drain or drop later events
+                verbose_proxy_logger.warning("DLP event batch dropped (non-fatal): %s", type(e).__name__)
 
     async def _write(self, batch: tuple[DLPEvent, ...]) -> None:
         from prisma.errors import PrismaError
