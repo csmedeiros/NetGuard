@@ -9394,6 +9394,7 @@
       "lens": "Review agent activity and investigate patterns with supporting evidence",
       "lensSettings": "Choose whose requests appear in Lens and what they include",
       "guardrailsMonitor": "Monitor guardrail performance and view logs",
+      "dlp": "See prompts that DLP guardrails routed or blocked, by team, rule, and destination",
       "users": "Manage internal user accounts and permissions",
       "teams": "Create and manage teams for access control",
       "organizations": "Manage organizations and their members",

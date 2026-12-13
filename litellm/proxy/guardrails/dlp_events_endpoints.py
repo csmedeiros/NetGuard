@@ -7,11 +7,12 @@ import json
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta, timezone
-from typing import TYPE_CHECKING, Annotated, Final, Literal, LiteralString, Protocol, TypeAlias
+from typing import TYPE_CHECKING, Annotated, Final, Literal, Protocol, TypeAlias
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, ConfigDict, JsonValue, TypeAdapter
+from typing_extensions import LiteralString
 
 from litellm.proxy._types import LitellmUserRoles, UserAPIKeyAuth
 from litellm.proxy.auth.user_api_key_auth import user_api_key_auth
@@ -115,24 +116,20 @@ class RawQueries(Protocol):
 _COUNTS: Final = TypeAdapter(tuple[DLPCount, ...])
 _FROM: Final = """ FROM "LiteLLM_DLPEventLogs" WHERE "startTime" >= $1::timestamp AND "startTime" < $2::timestamp
     AND ($3::jsonb IS NULL OR team_id IN (SELECT jsonb_array_elements_text($3::jsonb))) """
-_TOTAL: Final = "SELECT NULL AS key, count(*)::int AS count" + _FROM
-_BY_TEAM: Final = "SELECT team_id AS key, count(*)::int AS count" + _FROM + "GROUP BY team_id ORDER BY count DESC, key"
+_TOTAL: Final = f"SELECT NULL AS key, count(*)::int AS count{_FROM}"
+_BY_TEAM: Final = f"SELECT team_id AS key, count(*)::int AS count{_FROM}GROUP BY team_id ORDER BY count DESC, key"
 _BY_DESTINATION: Final = (
-    "SELECT routed_model_group AS key, count(*)::int AS count"
-    + _FROM
-    + "AND action = 'route' GROUP BY routed_model_group ORDER BY count DESC, key"
+    f"SELECT routed_model_group AS key, count(*)::int AS count{_FROM}"
+    "AND action = 'route' GROUP BY routed_model_group ORDER BY count DESC, key"
 )
 _BY_RULE: Final = (
-    "SELECT rule AS key, count(*)::int AS count FROM (SELECT unnest(matched_rules) AS rule"
-    + _FROM
-    + ") rules GROUP BY rule ORDER BY count DESC, key"
+    f"SELECT rule AS key, count(*)::int AS count FROM (SELECT unnest(matched_rules) AS rule{_FROM}"
+    ") rules GROUP BY rule ORDER BY count DESC, key"
 )
 _TREND_SQL: Final = (
     'SELECT width_bucket("startTime", (SELECT array_agg(b::timestamp ORDER BY i)'
-    + " FROM jsonb_array_elements_text($4::jsonb) WITH ORDINALITY AS t(b, i))) AS bucket, action,"
-    + " count(*)::int AS count"
-    + _FROM
-    + "GROUP BY 1, 2 ORDER BY 1, 2"
+    " FROM jsonb_array_elements_text($4::jsonb) WITH ORDINALITY AS t(b, i))) AS bucket, action,"
+    f" count(*)::int AS count{_FROM}GROUP BY 1, 2 ORDER BY 1, 2"
 )
 
 
@@ -249,7 +246,11 @@ def events_where(
 ) -> Mapping[str, object]:
     return {
         "startTime": {"gte": window.start, "lt": window.end_exclusive},
-        **({} if team_filter is None else {"team_id": {"in": list(team_filter)}}),
+        **(
+            {}
+            if team_filter is None
+            else {"team_id": {"in": list(team_filter)}}  # bounded-ok: the caller's own team memberships
+        ),
         **({} if action is None else {"action": action}),
         **({} if rule is None else {"matched_rules": {"has": rule}}),
     }
