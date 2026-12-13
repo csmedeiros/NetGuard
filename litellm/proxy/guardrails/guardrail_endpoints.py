@@ -32,6 +32,7 @@ from litellm.proxy.common_utils.callback_utils import CALLBACK_VAR_ENCRYPTED_PRE
 from litellm.proxy.common_utils.openai_error_payload import status_typed_proxy_exception
 from litellm.proxy.common_utils.path_utils import is_within, safe_join
 from litellm.proxy.guardrails.content_filter_data import CATEGORIES_DIR, DATA_ROOTS, category_dirs, find_category_file
+from litellm.proxy.guardrails.dlp_events_endpoints import router as dlp_events_router
 from litellm.proxy.guardrails.endpoint_image_scan import ignores_messages, scan_images
 from litellm.proxy.guardrails.guardrail_hooks.custom_code.bounded_execution import (
     ExecutionTimeoutError,
@@ -369,7 +370,7 @@ async def list_guardrails_v2(
 
         excluded_guardrail_ids: Final[set[str | None]] = set()
         if not is_admin:
-            caller_team_ids: Final = await _get_user_team_ids(user_api_key_dict)
+            caller_team_ids: Final = await get_user_team_ids(user_api_key_dict)
             allowed: Final[list[Guardrail]] = []
             for g in guardrails:
                 g_team_id = g.get("team_id")
@@ -941,7 +942,7 @@ async def register_guardrail(
     # Validate team membership for non-admin users when team differs from key
     is_admin: Final = user_api_key_dict.user_role == LitellmUserRoles.PROXY_ADMIN
     if not is_admin and team_id != user_api_key_dict.team_id:
-        user_team_ids: Final = await _get_user_team_ids(user_api_key_dict)
+        user_team_ids: Final = await get_user_team_ids(user_api_key_dict)
         if team_id not in user_team_ids:
             raise HTTPException(
                 status_code=403,
@@ -1044,7 +1045,7 @@ def _parse_json_field(value: object) -> dict[str, Any] | None:
     return None
 
 
-async def _get_user_team_ids(user_api_key_dict: UserAPIKeyAuth) -> list[str]:
+async def get_user_team_ids(user_api_key_dict: UserAPIKeyAuth) -> list[str]:
     """Return the list of team_ids the caller belongs to (empty list if none)."""
     from litellm.proxy.auth.auth_checks import get_user_object
     from litellm.proxy.proxy_server import (
@@ -1127,7 +1128,7 @@ async def list_guardrail_submissions(
     is_admin: Final = user_api_key_has_admin_view(user_api_key_dict)
     visible_team_ids: list[str] | None = None
     if not is_admin:
-        visible_team_ids = await _get_user_team_ids(user_api_key_dict)
+        visible_team_ids = await get_user_team_ids(user_api_key_dict)
         if team_id is not None and team_id not in visible_team_ids:
             raise HTTPException(
                 status_code=403,
@@ -1210,7 +1211,7 @@ async def get_guardrail_submission(
         if row is None:
             raise HTTPException(status_code=404, detail="Guardrail submission not found")
         if not is_admin:
-            visible_team_ids: Final = await _get_user_team_ids(user_api_key_dict)
+            visible_team_ids: Final = await get_user_team_ids(user_api_key_dict)
             if row.team_id is None or row.team_id not in visible_team_ids:
                 raise HTTPException(
                     status_code=403,
@@ -2807,3 +2808,4 @@ async def apply_guardrail(
 
 # Usage (dashboard) endpoints: overview, detail, logs
 router.include_router(guardrails_usage_router)
+router.include_router(dlp_events_router)

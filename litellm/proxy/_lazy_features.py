@@ -125,6 +125,7 @@ LAZY_FEATURES: Final[tuple[LazyFeature, ...]] = (
             "/v2/guardrails",
             "/apply_guardrail",
             "/policies/usage",
+            "/dlp/events",
         ),
     ),
     LazyFeature(
