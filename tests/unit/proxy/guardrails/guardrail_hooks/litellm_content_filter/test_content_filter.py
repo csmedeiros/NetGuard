@@ -2161,3 +2161,25 @@ async def test_logging_only_scan_flags_a_route_match_without_rerouting() -> None
 
     assert request_entry["guardrail_status"] == "guardrail_flagged"
     assert _detections(request_entry) == ("br_cpf",)
+
+
+@pytest.mark.asyncio
+async def test_block_rule_wins_over_a_route_pattern_in_the_same_request() -> None:
+    guardrail: Final = ContentFilterGuardrail(
+        guardrail_name="cf-route-and-block",
+        patterns=[
+            ContentFilterPattern(pattern_type="prebuilt", pattern_name="br_cpf", action=ContentFilterAction.ROUTE)
+        ],
+        blocked_words=[BlockedWord(keyword=FORBIDDEN_WORD, action=ContentFilterAction.BLOCK)],
+        on_sensitive_data="route",
+        sensitive_data_route_to_model="on-prem",
+    )
+
+    with pytest.raises(HTTPException) as exc_info:
+        await guardrail.apply_guardrail(
+            inputs={"texts": [f"{FORBIDDEN_WORD} and cpf 123.456.789-09"]},
+            request_data={"model": "gpt-4"},
+            input_type="request",
+        )
+
+    assert exc_info.value.status_code == 400

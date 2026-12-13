@@ -116,6 +116,9 @@ WORD_NUMBER_TOKEN_FINDER: Final = re.compile(rf"(?:{WORD_NUMBER_TOKEN_REGEX})", 
 _logging_only_scan_guardrail: Final[contextvars.ContextVar["ContentFilterGuardrail | None"]] = contextvars.ContextVar(
     "litellm_content_filter_logging_only_scan", default=None
 )
+_request_route_scan_guardrail: Final[contextvars.ContextVar["ContentFilterGuardrail | None"]] = contextvars.ContextVar(
+    "litellm_content_filter_request_route_scan", default=None
+)
 _logging_only_scan_would_reject: Final[contextvars.ContextVar[bool]] = contextvars.ContextVar(
     "litellm_content_filter_logging_only_scan_would_reject", default=False
 )
@@ -1369,7 +1372,11 @@ class ContentFilterGuardrail(CustomGuardrail):
         return _logging_only_scan_guardrail.get() is self
 
     def _enforces_block(self, action: ContentFilterAction) -> bool:
-        return action in (ContentFilterAction.BLOCK, ContentFilterAction.ROUTE) and not self._is_logging_only_scan()
+        if self._is_logging_only_scan():
+            return False
+        if action == ContentFilterAction.ROUTE:
+            return _request_route_scan_guardrail.get() is not self
+        return action == ContentFilterAction.BLOCK
 
     @staticmethod
     def _asks_to_block(detection: ContentFilterDetection) -> bool:
@@ -1490,21 +1497,18 @@ class ContentFilterGuardrail(CustomGuardrail):
 
     def _route_request_on_sensitive_patterns(
         self,
-        texts: Sequence[str],
+        detections: Sequence[ContentFilterDetection],
         request_data: dict[str, object],  # mutable-ok: handle_sensitive_data_detection takes the live request dict
     ) -> None:
         routed_patterns: Final = sorted(
             {
-                entry["pattern_name"]
-                for entry in self.compiled_patterns
-                if entry["action"] == ContentFilterAction.ROUTE and self._matches_any(texts, entry)
+                detection["pattern_name"]
+                for detection in detections
+                if detection["type"] == "pattern" and detection["action"] == ContentFilterAction.ROUTE.value
             }
         )
         if routed_patterns:
             self.handle_sensitive_data_detection(request_data, {"matched_rules": routed_patterns})
-
-    def _matches_any(self, texts: Sequence[str], entry: CompiledPatternEntry) -> bool:
-        return any(self._find_pattern_spans(text, entry) for text in texts)
 
     def _mask_step(
         self,
@@ -2145,6 +2149,8 @@ class ContentFilterGuardrail(CustomGuardrail):
         status: GuardrailStatus = "success"
         exception_str: str = ""
         would_reject_token: Final = _logging_only_scan_would_reject.set(False)
+        routes_request: Final = input_type == "request" and not self._is_logging_only_scan()
+        route_scan_token: Final = _request_route_scan_guardrail.set(self if routes_request else None)
 
         try:
             texts: Final = inputs.get("texts", [])
@@ -2155,9 +2161,6 @@ class ContentFilterGuardrail(CustomGuardrail):
 
             # Process texts
             verbose_proxy_logger.debug("ContentFilterGuardrail: Applying guardrail to %s text(s)", len(texts))
-
-            if input_type == "request" and not self._is_logging_only_scan():
-                self._route_request_on_sensitive_patterns(texts, request_data)
 
             processed_texts: Final = []
             for text in texts:
@@ -2179,6 +2182,9 @@ class ContentFilterGuardrail(CustomGuardrail):
                     request_data=request_data, detections=detections, logging_obj=logging_obj
                 )
 
+            if routes_request:
+                self._route_request_on_sensitive_patterns(detections, request_data)
+
             # Count masked entities by type
             self._count_masked_entities(detections, masked_entity_count)
 
@@ -2191,6 +2197,7 @@ class ContentFilterGuardrail(CustomGuardrail):
             exception_str = str(e)
             raise e
         finally:
+            _request_route_scan_guardrail.reset(route_scan_token)
             would_reject: Final = _logging_only_scan_would_reject.get() or any(map(self._asks_to_block, detections))
             _logging_only_scan_would_reject.reset(would_reject_token)
             # Log guardrail information
