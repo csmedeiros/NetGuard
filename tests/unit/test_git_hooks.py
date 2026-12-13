@@ -207,16 +207,16 @@ def pushable_repo(tmp_path: Path) -> Path:
     remote = tmp_path / "remote.git"
     work = tmp_path / "work"
     other = tmp_path / "other"
-    _git(tmp_path, "init", "-q", "--bare", "-b", "main", str(remote))
+    _git(tmp_path, "init", "-q", "--bare", "-b", "master", str(remote))
     _git(tmp_path, "clone", "-q", str(remote), str(work))
-    _git(work, "checkout", "-q", "-b", "main")
+    _git(work, "checkout", "-q", "-b", "master")
     _commit(work, "base")
-    _git(work, "push", "-q", "origin", "main")
+    _git(work, "push", "-q", "origin", "master")
     _git(tmp_path, "clone", "-q", str(remote), str(other))
     _git(work, "checkout", "-q", "-b", "feature")
     _commit(work, "feature")
-    _commit(other, "advance_main")
-    _git(other, "push", "-q", "origin", "main")
+    _commit(other, "advance_master")
+    _git(other, "push", "-q", "origin", "master")
     return work
 
 
@@ -232,15 +232,15 @@ def _run_pre_push(repo: Path, ref: str, sha: str) -> subprocess.CompletedProcess
     )
 
 
-def test_pre_push_rejects_branch_behind_remote_main(pushable_repo):
+def test_pre_push_rejects_branch_behind_remote_master(pushable_repo):
     result = _run_pre_push(pushable_repo, "refs/heads/feature", _git(pushable_repo, "rev-parse", "HEAD"))
     assert result.returncode != 0
-    assert "behind origin/main" in result.stderr
+    assert "behind origin/master" in result.stderr
 
 
-def test_pre_push_accepts_branch_containing_remote_main(pushable_repo):
-    _git(pushable_repo, "fetch", "-q", "origin", "main")
-    _git(pushable_repo, "merge", "-q", "--no-edit", "origin/main")
+def test_pre_push_accepts_branch_containing_remote_master(pushable_repo):
+    _git(pushable_repo, "fetch", "-q", "origin", "master")
+    _git(pushable_repo, "merge", "-q", "--no-edit", "origin/master")
     result = _run_pre_push(pushable_repo, "refs/heads/feature", _git(pushable_repo, "rev-parse", "HEAD"))
     assert result.returncode == 0, result.stderr
 
