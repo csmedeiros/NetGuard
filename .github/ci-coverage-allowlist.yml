@@ -74,3 +74,13 @@ dockerfiles:
       published
     paths:
       - litellm/rust/crates/gateway/Dockerfile
+  - reason: >-
+      The codegraph harbor evals run Claude Code against a paid subscription token, so they are
+      run by hand with .github/codegraph/evals/run.sh instead of on every pull request
+    paths:
+      - .github/codegraph/evals/image/Dockerfile
+      - .github/codegraph/evals/tasks/py-behavior/environment/Dockerfile
+      - .github/codegraph/evals/tasks/py-literal/environment/Dockerfile
+      - .github/codegraph/evals/tasks/ui-behavior/environment/Dockerfile
+      - .github/codegraph/evals/tasks/ui-edit/environment/Dockerfile
+      - .github/codegraph/evals/tasks/ui-to-backend/environment/Dockerfile
