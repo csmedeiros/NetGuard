@@ -1372,11 +1372,10 @@ class ContentFilterGuardrail(CustomGuardrail):
         return _logging_only_scan_guardrail.get() is self
 
     def _enforces_block(self, action: ContentFilterAction) -> bool:
-        if self._is_logging_only_scan():
-            return False
-        if action == ContentFilterAction.ROUTE:
-            return _request_route_scan_guardrail.get() is not self
-        return action == ContentFilterAction.BLOCK
+        return action in (ContentFilterAction.BLOCK, ContentFilterAction.ROUTE) and not self._is_logging_only_scan()
+
+    def _defers_pattern_route(self, action: ContentFilterAction) -> bool:
+        return action == ContentFilterAction.ROUTE and _request_route_scan_guardrail.get() is self
 
     @staticmethod
     def _asks_to_block(detection: ContentFilterDetection) -> bool:
@@ -1485,7 +1484,7 @@ class ContentFilterGuardrail(CustomGuardrail):
             }
             detections.append(pattern_detection)
 
-        if self._enforces_block(action):
+        if self._enforces_block(action) and not self._defers_pattern_route(action):
             error_msg: Final = f"Content blocked: {pattern_name} pattern detected"
             verbose_proxy_logger.warning(error_msg)
             raise HTTPException(

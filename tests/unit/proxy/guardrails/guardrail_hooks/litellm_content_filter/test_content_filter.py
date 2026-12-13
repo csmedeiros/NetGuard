@@ -2183,3 +2183,20 @@ async def test_block_rule_wins_over_a_route_pattern_in_the_same_request() -> Non
         )
 
     assert exc_info.value.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_route_on_a_blocked_word_blocks_the_request() -> None:
+    guardrail: Final = ContentFilterGuardrail(
+        guardrail_name="cf-route-word",
+        blocked_words=[BlockedWord(keyword=FORBIDDEN_WORD, action=ContentFilterAction.ROUTE)],
+        on_sensitive_data="route",
+        sensitive_data_route_to_model="on-prem",
+    )
+
+    with pytest.raises(HTTPException) as exc_info:
+        await guardrail.apply_guardrail(
+            inputs={"texts": [f"tell me about {FORBIDDEN_WORD}"]}, request_data={"model": "gpt-4"}, input_type="request"
+        )
+
+    assert exc_info.value.status_code == 400
