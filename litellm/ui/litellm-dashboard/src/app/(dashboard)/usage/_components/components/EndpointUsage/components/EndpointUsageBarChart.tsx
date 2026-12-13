@@ -1,4 +1,5 @@
 import React from "react";
+import { ALERT_CHART_COLOR, BRAND_CHART_COLOR } from "@/components/shared/charts/colors";
 import type { ParseKeys } from "i18next";
 import { useTranslation } from "react-i18next";
 import { ChartColumnStacked } from "lucide-react";
@@ -10,8 +11,8 @@ interface EndpointUsageBarChartProps {
   endpointData?: Record<string, MetricWithMetadata>;
 }
 
-const SUCCESS_COLOR = "#2b3fd6";
-const FAILED_COLOR = "#ef4444";
+const SUCCESS_COLOR = BRAND_CHART_COLOR;
+const FAILED_COLOR = ALERT_CHART_COLOR;
 const CATEGORIES = ["Successful", "Failed"] as const;
 const CATEGORY_LABELS: Record<(typeof CATEGORIES)[number], ParseKeys> = {
   Successful: "usage.endpointUsage.barChart.successful",

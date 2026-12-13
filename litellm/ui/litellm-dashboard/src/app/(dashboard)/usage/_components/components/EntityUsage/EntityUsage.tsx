@@ -1,4 +1,5 @@
 import useTeams from "@/app/(dashboard)/hooks/useTeams";
+import { BRAND_CHART_COLOR } from "@/components/shared/charts/colors";
 import { StackedUsageChart, type StackedUsageScale } from "@/components/shared/charts";
 import { DataTable } from "@/components/shared/DataTable";
 import { getProviderSpend, getTopAgents, getTopAPIKeys, getTopModels } from "./entityUsageAggregations";
@@ -61,9 +62,9 @@ import TeamUserSpendCard from "./TeamUserSpendCard";
 import { ProviderSpendBreakdown } from "./SpendByProvider";
 import SpendByCustomerTeam from "./SpendByCustomerTeam";
 
-const BRAND = "#2b3fd6";
+const BRAND = BRAND_CHART_COLOR;
 const FLAT_COST_SERIES: ParseKeys = "usage.entityUsage.chart.flatCostSeries";
-const FLAT_COST_COLOR = "#8b5cf6";
+const FLAT_COST_COLOR = "var(--chart-9)";
 const METRIC_TITLE: Record<UsageMetric, ParseKeys> = {
   spend: "usage.entityUsage.chart.metricTitle.spend",
   tokens: "usage.entityUsage.chart.metricTitle.tokens",

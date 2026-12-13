@@ -1,4 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { BRAND_CHART_COLOR } from "@/components/shared/charts/colors";
 import { useTranslation } from "react-i18next";
 
 import type { FetchUserPage } from "./userActivityData";
@@ -90,7 +91,7 @@ const TopUsersView: React.FC<TopUsersViewProps> = ({ fetchUserPage }) => {
               <div aria-hidden="true" className="mt-1 h-1 w-full max-w-xs overflow-hidden rounded-full bg-muted">
                 <div
                   className="h-full rounded-full opacity-80"
-                  style={{ width: `${share}%`, backgroundColor: "#2b3fd6" }}
+                  style={{ width: `${share}%`, backgroundColor: BRAND_CHART_COLOR }}
                 />
               </div>
             </div>

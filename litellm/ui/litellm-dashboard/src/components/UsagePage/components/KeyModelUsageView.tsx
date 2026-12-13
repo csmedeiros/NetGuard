@@ -1,3 +1,4 @@
+import { BRAND_CHART_COLOR } from "@/components/shared/charts/colors";
 import { BarChart } from "@/components/shared/charts";
 import { DataTable } from "@/components/shared/DataTable";
 import { MoneyCell } from "@/components/shared/table_cells";
@@ -87,7 +88,7 @@ const KeyModelUsageView: React.FC<KeyModelUsageViewProps> = ({ topModels }) => {
               index="key"
               categories={["spend"]}
               categoryLabels={{ spend: t("activityMetrics.series.spend") }}
-              colors={["cyan"]}
+              colors={[BRAND_CHART_COLOR]}
               valueFormatter={(value) => `$${formatNumberWithCommas(value, 2)}`}
               layout="vertical"
               yAxisWidth={180}

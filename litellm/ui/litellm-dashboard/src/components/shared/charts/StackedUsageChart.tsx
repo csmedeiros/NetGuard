@@ -10,16 +10,15 @@ const LOG_SCALE_DOMAIN: [number, "auto"] = [1, "auto"];
 const LINEAR_SCALE_DOMAIN: [number, "auto"] = [0, "auto"];
 
 export const STACKED_USAGE_PALETTE = [
-  "#ec4899",
-  "#a855f7",
-  "#f59e0b",
-  "#3b82f6",
-  "#10b981",
-  "#ef4444",
-  "#14b8a6",
-  "#84cc16",
-  "#6366f1",
-  "#f97316",
+  "var(--chart-1)",
+  "var(--chart-3)",
+  "var(--chart-4)",
+  "var(--chart-5)",
+  "var(--chart-6)",
+  "var(--chart-7)",
+  "var(--chart-8)",
+  "var(--chart-9)",
+  "var(--chart-10)",
 ] as const;
 
 export const stackedUsageColor = (index: number) => STACKED_USAGE_PALETTE[index % STACKED_USAGE_PALETTE.length];

@@ -22,7 +22,7 @@ export function ValidationSummary({ validation }: { validation: PayloadValidatio
   return (
     <p role="status" aria-live="polite" className="flex min-w-0 items-center gap-2 text-sm">
       {errorCount === 0 ? (
-        <CircleCheck className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+        <CircleCheck className="size-4 shrink-0 text-success" />
       ) : (
         <CircleAlert className="size-4 shrink-0 text-destructive" />
       )}
@@ -51,7 +51,7 @@ export function IssueList({ id, validation }: { id: string; validation: PayloadV
           {issue.severity === "error" ? (
             <CircleAlert className="mt-0.5 size-3.5 shrink-0 text-destructive" />
           ) : (
-            <TriangleAlert className="mt-0.5 size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
+            <TriangleAlert className="mt-0.5 size-3.5 shrink-0 text-warning" />
           )}
           <span className="shrink-0 font-medium">{issue.label}</span>
           <span>{issue.message}</span>
