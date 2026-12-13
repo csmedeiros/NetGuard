@@ -79,11 +79,11 @@ function NowEdge() {
     <>
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 w-24 bg-gradient-to-r from-transparent via-[#3b5bfd]/[0.08] to-transparent motion-safe:animate-[timeline-sweep_6s_linear_infinite] motion-reduce:hidden"
+        className="pointer-events-none absolute inset-y-0 w-24 bg-gradient-to-r from-transparent via-primary/[0.08] to-transparent motion-safe:animate-[timeline-sweep_6s_linear_infinite] motion-reduce:hidden"
       />
       <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0">
-        <span className="absolute inset-y-0 right-0 w-px bg-[#3b5bfd]/50" />
-        <span className="absolute -top-0.5 right-0 size-1.5 translate-x-1/2 rounded-full bg-[#3b5bfd] motion-safe:animate-pulse" />
+        <span className="absolute inset-y-0 right-0 w-px bg-primary/50" />
+        <span className="absolute -top-0.5 right-0 size-1.5 translate-x-1/2 rounded-full bg-primary motion-safe:animate-pulse" />
       </div>
     </>
   );
@@ -176,14 +176,15 @@ function SelectionBracket({
   const leftFrac = band.lo / bucketCount;
   const rightFrac = (band.hi + 1) / bucketCount;
   const widthPx = (rightFrac - leftFrac) * stripWidth;
-  const handle = "absolute inset-y-0 w-[2px] cursor-ew-resize bg-[#0011b3] dark:bg-[#8b9bff]";
+  const handle = "absolute inset-y-0 w-[2px] cursor-ew-resize bg-primary";
   const tick =
     "before:absolute before:top-0 before:h-[2px] before:w-2 before:bg-inherit after:absolute after:bottom-0 after:h-[2px] after:w-2 after:bg-inherit";
-  const edgeLabel = "pointer-events-none absolute -bottom-5 font-mono text-xs whitespace-nowrap text-info tabular-nums";
+  const edgeLabel =
+    "pointer-events-none absolute -bottom-5 font-mono text-xs whitespace-nowrap text-primary tabular-nums";
   return (
     <>
       <div
-        className="absolute inset-y-0 cursor-grab bg-[#0011b3]/[0.05] active:cursor-grabbing dark:bg-[#8b9bff]/[0.08]"
+        className="absolute inset-y-0 cursor-grab bg-primary/[0.06] active:cursor-grabbing"
         style={{ left: pct(leftFrac), width: pct(rightFrac - leftFrac) }}
         data-testid="timeline-selection"
         onPointerDown={onHandleDown("move")}
@@ -331,7 +332,7 @@ export function Timeline({ buckets, selection, onSelect, noun }: TimelineProps) 
       >
         {hover !== null && !drag && (
           <div
-            className="pointer-events-none absolute inset-y-0 w-px bg-[#0011b3]/50 dark:bg-[#8b9bff]/50"
+            className="pointer-events-none absolute inset-y-0 w-px bg-primary/50"
             style={{ left: pct((hover + 0.5) / bucketCount) }}
             data-testid="timeline-cursor"
           />

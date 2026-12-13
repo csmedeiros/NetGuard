@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { renderWithProviders } from "@/../tests/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as networking from "@/components/networking";
-import PolicyTemplates from "./policy_templates";
+import PolicyTemplates, { templateTone } from "./policy_templates";
 
 vi.mock("@/components/networking");
 
@@ -150,5 +150,23 @@ describe("PolicyTemplates", () => {
   it("should not fetch templates when accessToken is null", () => {
     renderWithProviders(<PolicyTemplates {...defaultProps} accessToken={null} />);
     expect(networking.getPolicyTemplates).not.toHaveBeenCalled();
+  });
+});
+
+describe("templateTone", () => {
+  it.each([
+    ["text-red-500", "bg-destructive/10 text-destructive"],
+    ["text-orange-500", "bg-warning/10 text-warning"],
+    ["text-emerald-500", "bg-success/10 text-success"],
+    ["text-teal-500", "bg-success/10 text-success"],
+    ["text-blue-600", "bg-info/10 text-info"],
+    ["text-purple-500", "bg-primary/10 text-primary"],
+    ["text-success", "bg-success/10 text-success"],
+  ])("maps the backend icon color %s onto theme tokens", (iconColor, expected) => {
+    expect(templateTone(iconColor)).toBe(expected);
+  });
+
+  it("falls back to muted tokens for colors it cannot place, such as raw rgba values", () => {
+    expect(templateTone("rgba(0, 211, 255, 1)")).toBe("bg-muted text-muted-foreground");
   });
 });

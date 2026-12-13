@@ -1,3 +1,4 @@
+import { BRAND_CHART_COLOR } from "@/components/shared/charts/colors";
 import {
   AreaChart,
   BarChart,
@@ -38,7 +39,7 @@ interface ActivityMetricsProps {
   fetchTopApiKeys?: (model: string) => Promise<ModelTopKeysResponse>;
 }
 
-const BRAND: ChartColor = "#2b3fd6";
+const BRAND: ChartColor = BRAND_CHART_COLOR;
 const TOKEN_CATEGORIES = ["metrics.prompt_tokens", "metrics.completion_tokens", "metrics.total_tokens"] as const;
 const TOKEN_COLORS: readonly ChartColor[] = ["blue", "cyan", "indigo"];
 const REQUEST_CATEGORIES = ["metrics.successful_requests", "metrics.failed_requests"] as const;

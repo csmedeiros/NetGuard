@@ -33,7 +33,7 @@ describe("BarChart", () => {
     const fills = new Set(
       Array.from(container.querySelectorAll("path.recharts-rectangle")).map((rect) => rect.getAttribute("fill")),
     );
-    expect(fills).toEqual(new Set(["var(--color-blue-500, #3b82f6)", "var(--color-cyan-500, #06b6d4)"]));
+    expect(fills).toEqual(new Set(["var(--chart-1)", "var(--chart-2)"]));
   });
 
   it("fires onValueChange with the datum and clicked category", () => {

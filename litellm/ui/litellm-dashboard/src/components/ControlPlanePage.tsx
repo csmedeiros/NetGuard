@@ -19,7 +19,7 @@ function Coverage({
   const { t } = useTranslation("translation", { keyPrefix: "controlPlane" });
   if (!result.partial && !result.unreachable.length && !result.truncated_dataplanes?.length) return null;
   return (
-    <div role="status" className="space-y-2 rounded border border-amber-500 p-3">
+    <div role="status" className="space-y-2 rounded border border-warning p-3">
       {result.partial && <p>{t("partialResultsTotalsDoNotCoverEveryDataplane")}</p>}
       {result.unreachable.length > 0 && (
         <ul>

@@ -1,4 +1,5 @@
 import { KeyRound, Search, X } from "lucide-react";
+import { BRAND_CHART_COLOR } from "@/components/shared/charts/colors";
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 
@@ -27,7 +28,7 @@ import type { ModelActivityData } from "../types";
 const PAGE_SIZE = 50;
 const SEARCH_DEBOUNCE_MS = 300;
 const MIN_SEARCH_LENGTH = 2;
-const BRAND = "#2b3fd6";
+const BRAND = BRAND_CHART_COLOR;
 const KEY_ROW_GRID = "grid w-full grid-cols-[minmax(0,1fr)_5.5rem_5.5rem] items-center gap-4";
 
 type FetchKeyPage = (offset: number, limit: number) => Promise<DailyActivityKeyPageResponse>;

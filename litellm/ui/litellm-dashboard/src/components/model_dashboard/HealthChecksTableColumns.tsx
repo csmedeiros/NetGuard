@@ -157,9 +157,7 @@ function RunHealthCheckButton({
         onClick={() => onRunHealthCheck(model.model_info?.id ?? "")}
         className={cn(
           "rounded-md p-2 transition-colors",
-          disabled
-            ? "cursor-not-allowed bg-muted text-muted-foreground"
-            : "text-indigo-600 hover:bg-indigo-50 hover:text-indigo-700 dark:text-indigo-300 dark:hover:bg-indigo-950 dark:hover:text-indigo-200",
+          disabled ? "cursor-not-allowed bg-muted text-muted-foreground" : "text-primary hover:bg-primary/10",
         )}
       >
         <RunButtonIcon isLoading={isLoading} hasExistingStatus={hasExistingStatus} />
@@ -350,7 +348,7 @@ export const getHealthChecksTableColumns = (
       if (model.health_loading) {
         return (
           <div className="flex items-center space-x-2">
-            <DotPulse className="size-2 bg-indigo-500" />
+            <DotPulse className="size-2 bg-primary" />
             <span className="text-sm text-muted-foreground">
               {t("modelDashboard.healthChecksTableColumns.checking")}
             </span>
@@ -370,7 +368,7 @@ export const getHealthChecksTableColumns = (
             <DetailButton
               label={t("modelDashboard.healthChecksTableColumns.viewResponseDetails")}
               testId="view-health-success-btn"
-              className="text-success hover:bg-success/10 "
+              className="text-success hover:bg-success/10"
               onClick={() => onShowSuccess(displayName, successResponse)}
             />
           )}
@@ -409,7 +407,7 @@ export const getHealthChecksTableColumns = (
             <DetailButton
               label={t("modelDashboard.healthChecksTableColumns.viewFullErrorDetails")}
               testId="view-health-error-btn"
-              className="text-destructive hover:bg-destructive/10 "
+              className="text-destructive hover:bg-destructive/10"
               onClick={() => onShowError(displayName, cleanedError, fullError)}
             />
           )}

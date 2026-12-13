@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useMemo, useRef, useState } from "react";
+import { ALERT_CHART_COLOR, BRAND_CHART_COLOR } from "@/components/shared/charts/colors";
 import { GripVertical } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
@@ -15,9 +16,9 @@ export enum BarMetric {
   EstimatedMissedSavings = "estMissedSavings",
 }
 
-const BRAND = "#2b3fd6";
-const ALERT_RED = "#ef4444";
-const ALERT_AMBER = "#f59e0b";
+const BRAND = BRAND_CHART_COLOR;
+const ALERT_RED = ALERT_CHART_COLOR;
+const ALERT_AMBER = "var(--warning)";
 const MIN_THRESHOLD = 5;
 const MAX_THRESHOLD = 80;
 const AXIS_TICKS = [0, 25, 50, 75, 100] as const;
@@ -25,7 +26,7 @@ const AXIS_TICKS = [0, 25, 50, 75, 100] as const;
 const getMetricTextTone = (row: ModelPromptCachingRow, barMetric: BarMetric): string => {
   if (barMetric !== BarMetric.HitRate) return "text-foreground";
   if (row.isLow) return "text-destructive";
-  if (row.isRegression) return "text-amber-600";
+  if (row.isRegression) return "text-warning";
   return "text-foreground";
 };
 

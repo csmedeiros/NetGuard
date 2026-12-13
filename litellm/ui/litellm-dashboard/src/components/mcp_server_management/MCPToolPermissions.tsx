@@ -50,7 +50,7 @@ const inheritedBadgeFor = (source: McpGrantSource, t: TFunction): InheritedBadge
     case "accessGroup":
       return {
         label: t("mcpServerManagement.toolPermissions.inherited.accessGroup", { name: source.name }),
-        className: "text-green-700 bg-green-50 border-green-200",
+        className: "text-success bg-success/10 border-success/30",
       };
     case "toolset":
       return {
@@ -60,7 +60,7 @@ const inheritedBadgeFor = (source: McpGrantSource, t: TFunction): InheritedBadge
     case "toolPermission":
       return {
         label: t("mcpServerManagement.toolPermissions.inherited.toolPermission"),
-        className: "text-amber-700 bg-amber-50 border-amber-200",
+        className: "text-warning bg-warning/10 border-warning/30",
       };
   }
 };
@@ -226,11 +226,11 @@ const MCPToolPermissions: React.FC<MCPToolPermissionsProps> = ({
   return (
     <div className="space-y-4">
       {serversFailed && (
-        <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
-          <p className="text-sm text-yellow-800 font-medium">
+        <div className="p-4 bg-warning/10 border border-warning/30 rounded-lg">
+          <p className="text-sm text-warning font-medium">
             {t("mcpServerManagement.toolPermissions.serversFailed.title")}
           </p>
-          <p className="text-sm text-yellow-700 mt-1">
+          <p className="text-sm text-warning mt-1">
             {t("mcpServerManagement.toolPermissions.serversFailed.description")}
           </p>
         </div>
@@ -239,11 +239,11 @@ const MCPToolPermissions: React.FC<MCPToolPermissionsProps> = ({
       {serversLoaded &&
         accessGroupsLoaded &&
         emptyMcpAccessGroups(allServers, populatedAccessGroups, selectedAccessGroups).map((group) => (
-          <div key={group} className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
-            <p className="text-sm text-yellow-800 font-medium">
+          <div key={group} className="p-4 bg-warning/10 border border-warning/30 rounded-lg">
+            <p className="text-sm text-warning font-medium">
               {t("mcpServerManagement.toolPermissions.emptyAccessGroup.title", { group })}
             </p>
-            <p className="text-sm text-yellow-700 mt-1">
+            <p className="text-sm text-warning mt-1">
               <Trans
                 i18nKey="mcpServerManagement.toolPermissions.emptyAccessGroup.description"
                 components={{ code: <code /> }}
@@ -253,11 +253,11 @@ const MCPToolPermissions: React.FC<MCPToolPermissionsProps> = ({
         ))}
 
       {toolsetsFailed && selectedToolsets.length > 0 && (
-        <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
-          <p className="text-sm text-yellow-800 font-medium">
+        <div className="p-4 bg-warning/10 border border-warning/30 rounded-lg">
+          <p className="text-sm text-warning font-medium">
             {t("mcpServerManagement.toolPermissions.toolsetsFailed.title")}
           </p>
-          <p className="text-sm text-yellow-700 mt-1">
+          <p className="text-sm text-warning mt-1">
             {t("mcpServerManagement.toolPermissions.toolsetsFailed.description")}
           </p>
         </div>
@@ -309,7 +309,7 @@ const MCPToolPermissions: React.FC<MCPToolPermissionsProps> = ({
                   </p>
                 )}
                 {entry.ambiguousKeys.length > 0 && (
-                  <p className="text-sm text-amber-700 mt-1">
+                  <p className="text-sm text-warning mt-1">
                     {t("mcpServerManagement.toolPermissions.ambiguousKeys", {
                       keys: entry.ambiguousKeys.map((key) => `"${key}"`).join(", "),
                     })}
