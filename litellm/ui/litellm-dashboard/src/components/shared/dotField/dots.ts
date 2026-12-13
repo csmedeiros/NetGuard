@@ -1,6 +1,6 @@
-export const SERIES_COLORS = ["#0011b3", "#3b5bfd", "#7c93ff", "#22b3e8"] as const;
-export const NEUTRAL_COLOR = "#94a3b8";
-export const FAILED_COLOR = "#e5484d";
+export const SERIES_COLORS = ["var(--chart-1)", "var(--chart-5)", "var(--chart-7)", "var(--chart-9)"] as const;
+export const NEUTRAL_COLOR = "var(--chart-2)";
+export const FAILED_COLOR = "var(--destructive)";
 export const DOT_ROWS = 12;
 export const DOT_COLS = 2;
 export const DOT_PITCH = 6;

@@ -40,9 +40,7 @@ export const GatewayFlow = memo(function GatewayFlow({ gatewaySetup = false }: {
           </p>
         </div>
         <div className="text-center">
-          <p className="font-semibold text-indigo-700 dark:text-indigo-300">
-            {t("lensWorkspace.introduction.gateway")}
-          </p>
+          <p className="font-semibold text-primary">{t("lensWorkspace.introduction.gateway")}</p>
           <p
             hidden={gatewaySetup}
             className={gatewaySetup ? "hidden" : "mt-0.5 hidden leading-4 text-muted-foreground sm:block"}
@@ -63,7 +61,7 @@ export const GatewayFlow = memo(function GatewayFlow({ gatewaySetup = false }: {
       <svg
         aria-hidden="true"
         viewBox="0 0 1000 200"
-        className={cn(styles.flowGraphic, "mt-2 h-auto w-full text-indigo-700 dark:text-indigo-300")}
+        className={cn(styles.flowGraphic, "mt-2 h-auto w-full text-primary")}
         focusable="false"
       >
         <defs>
@@ -180,11 +178,7 @@ export const GatewayFlow = memo(function GatewayFlow({ gatewaySetup = false }: {
         <circle cx="500" cy="80" r="5" className="fill-background" stroke="currentColor" strokeWidth="1.5" />
         <circle cx="500" cy="80" r="2" fill="currentColor" />
       </svg>
-      <p
-        className={
-          gatewaySetup ? "hidden" : "ml-auto w-1/2 text-center font-mono text-xs text-indigo-700 dark:text-indigo-300"
-        }
-      >
+      <p className={gatewaySetup ? "hidden" : "ml-auto w-1/2 text-center font-mono text-xs text-primary"}>
         {t("lensWorkspace.introduction.nextRun")}
       </p>
     </div>

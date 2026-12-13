@@ -24,7 +24,7 @@ interface ResourceTone {
 }
 
 const RESOURCE_TONES: Record<"models" | "mcpServers" | "agents" | "skills" | "vectorStores", ResourceTone> = {
-  models: { icon: Layers, className: "bg-info/10 text-info ring-blue-600/20" },
+  models: { icon: Layers, className: "bg-info/10 text-info ring-info/20" },
   mcpServers: { icon: Server, className: "bg-info/10 text-info ring-cyan-600/20" },
   agents: {
     icon: Bot,
@@ -33,13 +33,11 @@ const RESOURCE_TONES: Record<"models" | "mcpServers" | "agents" | "skills" | "ve
   },
   skills: {
     icon: Sparkles,
-    className:
-      "bg-amber-50 text-amber-700 ring-amber-600/20 dark:bg-amber-950 dark:text-amber-300 dark:ring-amber-400/30",
+    className: "bg-warning/10 text-warning ring-warning/20",
   },
   vectorStores: {
     icon: Database,
-    className:
-      "bg-emerald-50 text-emerald-700 ring-emerald-600/20 dark:bg-emerald-950 dark:text-emerald-300 dark:ring-emerald-400/30",
+    className: "bg-success/10 text-success ring-success/20",
   },
 };
 

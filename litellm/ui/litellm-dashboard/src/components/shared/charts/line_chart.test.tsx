@@ -36,7 +36,7 @@ describe("LineChart", () => {
     const strokes = Array.from(container.querySelectorAll("path.recharts-line-curve")).map((curve) =>
       curve.getAttribute("stroke"),
     );
-    expect(strokes).toEqual(["var(--color-blue-500, #3b82f6)", "var(--color-cyan-500, #06b6d4)"]);
+    expect(strokes).toEqual(["var(--chart-1)", "var(--chart-2)"]);
   });
 
   it("applies valueFormatter to the value axis ticks", () => {

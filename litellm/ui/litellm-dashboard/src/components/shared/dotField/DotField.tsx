@@ -84,6 +84,9 @@ function drawDots(canvas: HTMLCanvasElement, { columns, max, band, hover }: DotF
   canvas.height = Math.round(FIELD_HEIGHT * ratio);
   context.setTransform(ratio, 0, 0, ratio, 0, 0);
   context.clearRect(0, 0, width, FIELD_HEIGHT);
+  const styles = getComputedStyle(canvas);
+  const resolveColor = (color: string): string =>
+    color.startsWith("var(") ? styles.getPropertyValue(color.slice(4, -1)).trim() || color : color;
   const grid = document.documentElement.classList.contains("dark") ? "rgba(255,255,255,0.08)" : "rgba(15,23,42,0.08)";
   const columnWidth = width / columns.length;
   const pitch = columnWidth / DOT_COLS;
@@ -94,7 +97,7 @@ function drawDots(canvas: HTMLCanvasElement, { columns, max, band, hover }: DotF
     dots.forEach((dot, index) => {
       const lit = dot.kind !== "grid" && index < visible;
       context.globalAlpha = lit ? (dimmed ? 0.15 : 1) * (column.opacity ?? 1) : 1;
-      context.fillStyle = dotColor(lit, dot, grid);
+      context.fillStyle = resolveColor(dotColor(lit, dot, grid));
       context.beginPath();
       context.arc(
         i * columnWidth + pitch * ((index % DOT_COLS) + 0.5),

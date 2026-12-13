@@ -107,7 +107,7 @@ export const AutoRouterContactLink = ({ features, message }: { features?: string
         href={AUTO_ROUTER_CONTACT_URL}
         target="_blank"
         rel="noopener noreferrer"
-        className="font-medium text-blue-600 hover:underline dark:text-blue-400"
+        className="font-medium text-info hover:underline"
       >
         {t("addModel.autoRouterAvailability.talkToTeam")}
       </a>

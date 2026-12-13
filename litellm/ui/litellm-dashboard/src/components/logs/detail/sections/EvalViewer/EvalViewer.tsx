@@ -39,7 +39,7 @@ export default function EvalViewer({ data }: EvalViewerProps) {
   return (
     <div className="mb-6">
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
-        <FlaskConical className="size-4" style={{ color: "#6366f1" }} />
+        <FlaskConical className="size-4" style={{ color: "var(--primary)" }} />
         <span className="font-semibold" style={{ fontSize: 15 }}>
           {t("logs.detail.eval.title")}
         </span>
@@ -55,7 +55,7 @@ export default function EvalViewer({ data }: EvalViewerProps) {
 function EvalEntryCard({ entry }: { entry: EvalInformation }) {
   const { t } = useTranslation();
   const passed = entry.passed;
-  const scoreColor = passed ? "#52c41a" : "#ff4d4f";
+  const scoreColor = passed ? "var(--success)" : "var(--destructive)";
 
   // Filter out synthetic "Overall" row the judge sometimes appends — it's already in the header
   const verdicts = (entry.verdicts || []).filter((v) => (v.criterion_name || "").toLowerCase() !== "overall");
@@ -69,9 +69,9 @@ function EvalEntryCard({ entry }: { entry: EvalInformation }) {
         <CardTitle>
           <div className="flex flex-wrap items-center gap-2">
             {passed ? (
-              <CircleCheck className="size-4" style={{ color: "#52c41a" }} />
+              <CircleCheck className="size-4" style={{ color: "var(--success)" }} />
             ) : (
-              <CircleX className="size-4" style={{ color: "#ff4d4f" }} />
+              <CircleX className="size-4" style={{ color: "var(--destructive)" }} />
             )}
             <span className="font-semibold">{entry.eval_name}</span>
             <Badge variant={passed ? "secondary" : "destructive"}>
@@ -83,7 +83,7 @@ function EvalEntryCard({ entry }: { entry: EvalInformation }) {
                   render={
                     <span
                       className="text-muted-foreground"
-                      style={{ fontSize: 12, cursor: "help", borderBottom: "1px dashed #aaa" }}
+                      style={{ fontSize: 12, cursor: "help", borderBottom: "1px dashed var(--muted-foreground)" }}
                     />
                   }
                 >
@@ -128,7 +128,9 @@ function EvalEntryCard({ entry }: { entry: EvalInformation }) {
                 <TableHead style={{ width: 75 }}>
                   <TooltipProvider>
                     <Tooltip>
-                      <TooltipTrigger render={<span style={{ borderBottom: "1px dashed #aaa", cursor: "help" }} />}>
+                      <TooltipTrigger
+                        render={<span style={{ borderBottom: "1px dashed var(--muted-foreground)", cursor: "help" }} />}
+                      >
                         {t("logs.detail.eval.columns.weighted")}
                       </TooltipTrigger>
                       <TooltipContent>{t("logs.detail.eval.columns.weightedTooltip")}</TooltipContent>
@@ -158,7 +160,12 @@ function EvalEntryCard({ entry }: { entry: EvalInformation }) {
                     <TableCell>
                       <span
                         style={{
-                          color: row.score >= 70 ? "#52c41a" : row.score >= 50 ? "#faad14" : "#ff4d4f",
+                          color:
+                            row.score >= 70
+                              ? "var(--success)"
+                              : row.score >= 50
+                                ? "var(--warning)"
+                                : "var(--destructive)",
                           fontWeight: 600,
                         }}
                       >

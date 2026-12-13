@@ -24,10 +24,7 @@ export function DeprecationTiming({ alert }: { alert: DeprecationAlert }) {
   if (days === 0) label = t("alerts.timing.today");
   if (days < 0) label = t("alerts.timing.deprecatedAgo", { count: Math.abs(days) });
   return (
-    <span
-      className={days < 0 ? "text-destructive" : "text-amber-700 dark:text-amber-400"}
-      title={alert.model.deprecation_date}
-    >
+    <span className={days < 0 ? "text-destructive" : "text-warning"} title={alert.model.deprecation_date}>
       {label}
     </span>
   );
