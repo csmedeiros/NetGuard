@@ -4366,7 +4366,7 @@ class ProxyLogging:
             exc.sticky_session_routing,
         )
 
-        if exc.sticky_session_routing:
+        if exc.sticky_session_routing and exc.session_id:
             sensitive_routing_hook: Final = self.get_proxy_hook("sensitive_data_routing")
             if isinstance(sensitive_routing_hook, PROXY_SensitiveDataRoutingHandler):
                 await sensitive_routing_hook.set_session_routing(

@@ -869,6 +869,7 @@ class ContentFilterAction(str, Enum):
 
     BLOCK = "BLOCK"
     MASK = "MASK"
+    ROUTE = "ROUTE"
 
 
 class BlockedWord(LiteLLMBaseModel):

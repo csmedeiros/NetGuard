@@ -18,6 +18,8 @@ from typing import Final
 import pytest
 from fastapi import HTTPException
 
+from litellm.exceptions import GuardrailRaisedException, SensitiveDataRouteException
+
 import litellm
 from litellm.proxy.guardrails.content_filter_data import POLICY_TEMPLATES_DIR
 from litellm.proxy.guardrails.guardrail_hooks.litellm_content_filter.content_filter import (
@@ -2033,3 +2035,71 @@ async def test_logging_only_scan_does_not_relax_another_filter_called_during_it(
     await _log_call(_observing_filter(image_describer=describer), prompt, Message(role="assistant", content="ok"))
 
     assert describer.enforcer_blocked == [True]
+
+
+def _routing_filter(route_to_model: str | None) -> ContentFilterGuardrail:
+    return ContentFilterGuardrail(
+        guardrail_name="cf-route",
+        patterns=[
+            ContentFilterPattern(pattern_type="prebuilt", pattern_name="email", action=ContentFilterAction.ROUTE),
+            ContentFilterPattern(pattern_type="prebuilt", pattern_name="br_cpf", action=ContentFilterAction.ROUTE),
+        ],
+        on_sensitive_data="route" if route_to_model else None,
+        sensitive_data_route_to_model=route_to_model,
+    )
+
+
+SENSITIVE_PROMPT: Final = "my cpf is 123.456.789-09 and my mail is jane.doe@example.com"
+
+
+@pytest.mark.asyncio
+async def test_route_pattern_reroutes_without_session_and_reports_only_rule_names() -> None:
+    with pytest.raises(SensitiveDataRouteException) as exc_info:
+        await _routing_filter("on-prem").apply_guardrail(
+            inputs={"texts": [SENSITIVE_PROMPT]}, request_data={"model": "gpt-4"}, input_type="request"
+        )
+
+    assert exc_info.value.route_to_model == "on-prem"
+    assert exc_info.value.sticky_session_routing is False
+    assert exc_info.value.detection_info == {"matched_rules": ["br_cpf", "email"]}
+    assert "jane.doe" not in str(exc_info.value.detection_info)
+
+
+@pytest.mark.asyncio
+async def test_route_pattern_pins_the_session_when_one_is_present() -> None:
+    with pytest.raises(SensitiveDataRouteException) as exc_info:
+        await _routing_filter("on-prem").apply_guardrail(
+            inputs={"texts": [SENSITIVE_PROMPT]},
+            request_data={"model": "gpt-4", "metadata": {"session_id": "s-1"}},
+            input_type="request",
+        )
+
+    assert exc_info.value.session_id == "s-1"
+    assert exc_info.value.sticky_session_routing is True
+
+
+@pytest.mark.asyncio
+async def test_route_pattern_leaves_clean_text_untouched() -> None:
+    result: Final = await _routing_filter("on-prem").apply_guardrail(
+        inputs={"texts": ["what is the capital of France"]}, request_data={"model": "gpt-4"}, input_type="request"
+    )
+
+    assert result["texts"] == ["what is the capital of France"]
+
+
+@pytest.mark.asyncio
+async def test_route_pattern_without_destination_blocks() -> None:
+    with pytest.raises(GuardrailRaisedException):
+        await _routing_filter(None).apply_guardrail(
+            inputs={"texts": [SENSITIVE_PROMPT]}, request_data={"model": "gpt-4"}, input_type="request"
+        )
+
+
+@pytest.mark.asyncio
+async def test_route_pattern_in_a_response_blocks() -> None:
+    with pytest.raises(HTTPException) as exc_info:
+        await _routing_filter("on-prem").apply_guardrail(
+            inputs={"texts": [SENSITIVE_PROMPT]}, request_data={"model": "gpt-4"}, input_type="response"
+        )
+
+    assert exc_info.value.status_code == 400

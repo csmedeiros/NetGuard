@@ -31,6 +31,7 @@ from litellm.constants import (
     CONTENT_FILTER_STREAMING_SCAN_CONTEXT_CHARS,
     DEFAULT_MAX_RECURSE_DEPTH,
 )
+from litellm.exceptions import GuardrailRaisedException, SensitiveDataRouteException
 from litellm.integrations.custom_guardrail import CustomGuardrail
 from litellm.litellm_core_utils.core_helpers import attribute_or_none
 from litellm.proxy._types import UserAPIKeyAuth
@@ -1360,7 +1361,7 @@ class ContentFilterGuardrail(CustomGuardrail):
         return _logging_only_scan_guardrail.get() is self
 
     def _enforces_block(self, action: ContentFilterAction) -> bool:
-        return action == ContentFilterAction.BLOCK and not self._is_logging_only_scan()
+        return action in (ContentFilterAction.BLOCK, ContentFilterAction.ROUTE) and not self._is_logging_only_scan()
 
     @staticmethod
     def _asks_to_block(detection: ContentFilterDetection) -> bool:
@@ -1469,6 +1470,8 @@ class ContentFilterGuardrail(CustomGuardrail):
             }
             detections.append(pattern_detection)
 
+        if action == ContentFilterAction.ROUTE:
+            return
         if self._enforces_block(action):
             error_msg: Final = f"Content blocked: {pattern_name} pattern detected"
             verbose_proxy_logger.warning(error_msg)
@@ -1478,6 +1481,31 @@ class ContentFilterGuardrail(CustomGuardrail):
             )
         elif action == ContentFilterAction.MASK:
             verbose_proxy_logger.info("Masked all %s matches in content", pattern_name)
+
+    def _route_or_block_sensitive_patterns(
+        self,
+        detections: Sequence[ContentFilterDetection],
+        request_data: dict[str, object],  # mutable-ok: handle_sensitive_data_detection takes the live request dict
+        input_type: Literal["request", "response"],
+    ) -> None:
+        routed_patterns: Final = sorted(
+            {
+                d["pattern_name"]
+                for d in detections
+                if d["type"] == "pattern" and d["action"] == ContentFilterAction.ROUTE.value
+            }
+        )
+        if not routed_patterns or self._is_logging_only_scan():
+            return
+        if input_type == "response":
+            raise HTTPException(
+                status_code=400,
+                detail={
+                    "error": f"Content blocked: {routed_patterns[0]} pattern detected",
+                    "pattern": routed_patterns[0],
+                },
+            )
+        self.handle_sensitive_data_detection(request_data, {"matched_rules": routed_patterns})
 
     def _mask_step(
         self,
@@ -2149,11 +2177,13 @@ class ContentFilterGuardrail(CustomGuardrail):
                     request_data=request_data, detections=detections, logging_obj=logging_obj
                 )
 
+            self._route_or_block_sensitive_patterns(detections, request_data, input_type)
+
             # Count masked entities by type
             self._count_masked_entities(detections, masked_entity_count)
 
             return inputs
-        except HTTPException:
+        except (HTTPException, SensitiveDataRouteException, GuardrailRaisedException):
             status = "guardrail_intervened"
             raise
         except Exception as e:

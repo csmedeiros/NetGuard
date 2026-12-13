@@ -48,6 +48,8 @@ def initialize_guardrail(
         end_session_after_n_fails=getattr(litellm_params, "end_session_after_n_fails", None),
         on_violation=getattr(litellm_params, "on_violation", None),
         realtime_violation_message=getattr(litellm_params, "realtime_violation_message", None),
+        on_sensitive_data=litellm_params.on_sensitive_data,
+        sensitive_data_route_to_model=litellm_params.sensitive_data_route_to_model,
     )
 
     litellm.logging_callback_manager.add_litellm_callback(content_filter_guardrail)
