@@ -152,6 +152,29 @@ class _CategoryConfigView(TypedDict):
     category_file: str | None
 
 
+def _configured_hooks(event_hook: object) -> frozenset[str]:
+    match event_hook:
+        case Mode():
+            return frozenset(_hook_names((*event_hook.tags.values(), event_hook.default)))
+        case list() | tuple():
+            return frozenset(_hook_names(_JSON_ENTRIES.validate_python(event_hook)))
+        case _:
+            return frozenset(_hook_names((event_hook,)))
+
+
+def _hook_names(values: Iterable[object]) -> Iterator[str]:
+    for value in values:
+        match value:
+            case GuardrailEventHooks():
+                yield value.value
+            case str():
+                yield value
+            case list():
+                yield from _hook_names(_JSON_ENTRIES.validate_python(value))
+            case _:
+                pass
+
+
 _STREAMED_DELTA_FIELDS: Final = ("content", "refusal")
 
 
@@ -457,7 +480,7 @@ class ContentFilterGuardrail(CustomGuardrail):
         for pattern_config in normalized_patterns:
             self._add_pattern(pattern_config)
 
-        if self.event_hook == GuardrailEventHooks.during_call and any(
+        if GuardrailEventHooks.during_call.value in _configured_hooks(self.event_hook) and any(
             p["action"] == ContentFilterAction.ROUTE for p in self.compiled_patterns
         ):
             raise ValueError(

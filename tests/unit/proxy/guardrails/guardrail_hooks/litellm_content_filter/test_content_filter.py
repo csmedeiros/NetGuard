@@ -28,7 +28,7 @@ from litellm.proxy.guardrails.content_filter_data import POLICY_TEMPLATES_DIR
 from litellm.proxy.guardrails.guardrail_hooks.litellm_content_filter.content_filter import (
     ContentFilterGuardrail,
 )
-from litellm.types.guardrails import BlockedWord, ContentFilterAction, ContentFilterPattern, GuardrailEventHooks
+from litellm.types.guardrails import BlockedWord, ContentFilterAction, ContentFilterPattern, GuardrailEventHooks, Mode
 from litellm.types.proxy.guardrails.guardrail_hooks.litellm_content_filter import (
     ContentFilterCategoryConfig,
 )
@@ -2196,14 +2196,24 @@ async def test_route_pattern_in_a_streamed_response_blocks_before_the_value_reac
     assert "123.456.789-09" not in "".join(released)
 
 
-def test_route_pattern_is_rejected_in_during_call_mode() -> None:
+@pytest.mark.parametrize(
+    "event_hook",
+    [
+        GuardrailEventHooks.during_call,
+        [GuardrailEventHooks.during_call],
+        [GuardrailEventHooks.pre_call, GuardrailEventHooks.during_call],
+        Mode(tags={"prod": "pre_call"}, default="during_call"),
+        Mode(tags={"prod": ["pre_call", "during_call"]}),
+    ],
+)
+def test_route_pattern_is_rejected_whenever_during_call_can_run(event_hook: object) -> None:
     with pytest.raises(ValueError, match="pre_call"):
         ContentFilterGuardrail(
             guardrail_name="cf-route",
             patterns=[
                 ContentFilterPattern(pattern_type="prebuilt", pattern_name="email", action=ContentFilterAction.ROUTE)
             ],
-            event_hook=GuardrailEventHooks.during_call,
+            event_hook=event_hook,
             on_sensitive_data="route",
             sensitive_data_route_to_model="on-prem",
         )
