@@ -1164,14 +1164,14 @@ describe("EntityUsage", () => {
     await waitFor(() => {
       expect(container.querySelectorAll("path.recharts-rectangle")).toHaveLength(1);
     });
-    expect(container.querySelector("path.recharts-rectangle")).toHaveAttribute("fill", "#94a3b8");
+    expect(container.querySelector("path.recharts-rectangle")).toHaveAttribute("fill", "var(--chart-2)");
 
     expect(screen.getAllByText("Jan 1").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Tag 1").length).toBeGreaterThan(0);
 
     const segments = screen.getAllByTestId("provider-share-segment");
     expect(segments).toHaveLength(1);
-    expect(segments[0]).toHaveStyle({ backgroundColor: "rgb(236, 72, 153)" });
+    expect(segments[0]).toHaveStyle({ backgroundColor: "var(--chart-1)" });
     expect(screen.getByTestId("provider-spend-total")).toHaveTextContent("$100.50");
   });
 

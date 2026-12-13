@@ -24,22 +24,36 @@ interface CompliancePanelProps {
 
 const CheckIcon = () => (
   <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-    <circle cx="8" cy="8" r="7" stroke="#16A34A" strokeWidth="1.5" fill="#F0FDF4" />
-    <path d="M5 8l2 2 4-4" stroke="#16A34A" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    <circle
+      cx="8"
+      cy="8"
+      r="7"
+      stroke="var(--success)"
+      strokeWidth="1.5"
+      fill="color-mix(in oklab, var(--success) 12%, transparent)"
+    />
+    <path d="M5 8l2 2 4-4" stroke="var(--success)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
 
 const CrossIcon = () => (
   <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-    <circle cx="8" cy="8" r="7" stroke="#DC2626" strokeWidth="1.5" fill="#FEF2F2" />
-    <path d="M6 6l4 4M10 6l-4 4" stroke="#DC2626" strokeWidth="1.5" strokeLinecap="round" />
+    <circle
+      cx="8"
+      cy="8"
+      r="7"
+      stroke="var(--destructive)"
+      strokeWidth="1.5"
+      fill="color-mix(in oklab, var(--destructive) 12%, transparent)"
+    />
+    <path d="M6 6l4 4M10 6l-4 4" stroke="var(--destructive)" strokeWidth="1.5" strokeLinecap="round" />
   </svg>
 );
 
 const SpinnerIcon = () => (
   <svg width="16" height="16" viewBox="0 0 16 16" fill="none" className="animate-spin">
-    <circle cx="8" cy="8" r="6" stroke="#D1D5DB" strokeWidth="2" />
-    <path d="M8 2a6 6 0 0 1 6 6" stroke="#6366F1" strokeWidth="2" strokeLinecap="round" />
+    <circle cx="8" cy="8" r="6" stroke="var(--border)" strokeWidth="2" />
+    <path d="M8 2a6 6 0 0 1 6 6" stroke="var(--primary)" strokeWidth="2" strokeLinecap="round" />
   </svg>
 );
 
@@ -106,7 +120,13 @@ const ComplianceCard = ({
             fill="none"
             className={`transition-transform ${expanded ? "rotate-180" : ""}`}
           >
-            <path d="M6 8l4 4 4-4" stroke="#6B7280" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            <path
+              d="M6 8l4 4 4-4"
+              stroke="var(--muted-foreground)"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
           </svg>
         </div>
       </div>

@@ -7,7 +7,7 @@ const { passthrough } = vi.hoisted(() => ({
   passthrough: ({ children }: { children: ReactNode }) => children,
 }));
 
-vi.mock("next/font/google", () => ({ Inter: () => ({ className: "inter" }) }));
+vi.mock("next/font/local", () => ({ default: () => ({ className: "barlow", variable: "font-var" }) }));
 vi.mock("./globals.css", () => ({}));
 vi.mock("nuqs/adapters/next/app", () => ({ NuqsAdapter: passthrough }));
 vi.mock("@/contexts/AuthContext", () => ({ AuthProvider: passthrough }));
@@ -27,7 +27,8 @@ afterEach(() => {
 describe("root layout theme", () => {
   it.each([
     { systemDark: true, saved: null, expected: "dark" },
-    { systemDark: false, saved: null, expected: "light" },
+    { systemDark: false, saved: null, expected: "dark" },
+    { systemDark: false, saved: "system", expected: "light" },
     { systemDark: true, saved: "light", expected: "light" },
     { systemDark: false, saved: "dark", expected: "dark" },
     { systemDark: true, saved: "system", expected: "dark" },

@@ -232,9 +232,9 @@ export const NotificationsBellView: React.FC<NotificationsBellViewProps> = ({
         aria-label={label}
       >
         <span className="relative inline-flex">
-          <Bell className={cn("size-4", hasAlerts && "text-amber-700")} aria-hidden />
+          <Bell className={cn("size-4", hasAlerts && "text-warning")} aria-hidden />
           {hasAlerts ? (
-            <span className="absolute -top-2 -right-2 rounded-full bg-background p-px text-amber-600" aria-hidden>
+            <span className="absolute -top-2 -right-2 rounded-full bg-background p-px text-warning" aria-hidden>
               <AlertTriangle className="size-3" fill="currentColor" stroke="var(--background)" strokeWidth={1.5} />
             </span>
           ) : null}

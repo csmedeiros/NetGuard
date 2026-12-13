@@ -622,13 +622,13 @@ describe("ActivityMetrics charts", () => {
       "var(--color-emerald-500, #10b981)",
       "var(--color-red-500, #ef4444)",
     ]);
-    expect(barFills(chartTitled("Spend per day"))).toEqual(["#2b3fd6"]);
+    expect(barFills(chartTitled("Spend per day"))).toEqual(["var(--chart-1)"]);
     expect(areaStrokes(chartTitled("Total Tokens"))).toEqual([
       "var(--color-blue-500, #3b82f6)",
       "var(--color-cyan-500, #06b6d4)",
       "var(--color-indigo-500, #6366f1)",
     ]);
-    expect(barFills(chartTitled("Requests per day"))).toEqual(["#2b3fd6"]);
+    expect(barFills(chartTitled("Requests per day"))).toEqual(["var(--chart-1)"]);
     expect(areaStrokes(chartTitled("Success vs Failed Requests"))).toEqual([
       "var(--color-green-500, #22c55e)",
       "var(--color-red-500, #ef4444)",

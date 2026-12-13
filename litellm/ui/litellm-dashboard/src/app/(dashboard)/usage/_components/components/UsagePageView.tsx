@@ -7,6 +7,7 @@
  */
 
 import { AlertTriangle, BarChart3, Download, Link2, Search, X } from "lucide-react";
+import { ALERT_CHART_COLOR, BRAND_CHART_COLOR } from "@/components/shared/charts/colors";
 import { useQueryStates } from "nuqs";
 import type { DateRangePickerValue } from "@/components/shared/date_picker_types";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -117,7 +118,7 @@ import UsageOverview from "./overview/UsageOverview";
 import PromptCachingTab from "./promptCaching/PromptCachingTab";
 import { computePromptCachingAnalytics } from "./promptCaching/promptCachingData";
 
-const GATEWAY_ENDPOINT_COLORS = ["#2b3fd6", "#ef4444"];
+const GATEWAY_ENDPOINT_COLORS = [BRAND_CHART_COLOR, ALERT_CHART_COLOR];
 
 interface UsagePageProps {
   teams: Team[];

@@ -61,7 +61,7 @@ describe("seriesBy", () => {
   it("folds everything past the top N into a trailing Other in slate", () => {
     const series = seriesBy([day("2026-10-01", 10, { a: 5, b: 3, c: 2 })], "model_groups", "spend", 2);
     expect(series.labels).toEqual(["a", "b", "Other"]);
-    expect(series.colors[2]).toBe("#94a3b8");
+    expect(series.colors[2]).toBe("var(--chart-2)");
   });
 });
 
