@@ -1,6 +1,7 @@
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from datetime import date, datetime, timezone
+from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 from typing import Final
 
 import pytest
@@ -20,9 +21,14 @@ from litellm.proxy.guardrails.dlp_events_endpoints import (
     as_http_error,
     resolve_team_filter,
     resolve_window,
+    resolve_zone,
+    dlp_overview,
+    previous_window,
 )
 
-TODAY: Final = date(2026, 12, 13)
+NOW: Final = datetime(2026, 12, 13, 15, tzinfo=timezone.utc)
+UTC: Final = ZoneInfo("UTC")
+SAO_PAULO: Final = ZoneInfo("America/Sao_Paulo")
 
 
 @dataclass(frozen=True, slots=True)
@@ -49,7 +55,7 @@ class FakeTable:
         window = where["startTime"]
         assert isinstance(window, dict)
         team = where.get("team_id")
-        in_team = team is None or (row.team_id in team["in"] if isinstance(team, dict) else row.team_id == team)
+        in_team = team is None or (isinstance(team, dict) and row.team_id in team["in"])
         rule = where.get("matched_rules")
         has_rule = rule is None or (isinstance(rule, dict) and rule["has"] in row.matched_rules)
         return (
@@ -77,7 +83,7 @@ def _at(day: int, hour: int = 12) -> datetime:
 
 
 def test_window_defaults_to_the_last_seven_days_ending_today_inclusive() -> None:
-    window = resolve_window(None, None, TODAY)
+    window = resolve_window(None, None, UTC, NOW)
     assert window == DLPWindow(start=_at(7, 0), end_exclusive=_at(14, 0))
 
 
@@ -86,22 +92,39 @@ def test_window_defaults_to_the_last_seven_days_ending_today_inclusive() -> None
     [("2026-11-01", "2026-12-02"), ("2026-12-10", "2026-12-09"), ("12/01/2026", None), ("2026-12-01", "tomorrow")],
 )
 def test_window_rejects_bad_dates_and_ranges_over_31_days(start: str, end: str | None) -> None:
-    assert isinstance(resolve_window(start, end, TODAY), BadRequest)
+    assert isinstance(resolve_window(start, end, UTC, NOW), BadRequest)
 
 
 def test_window_accepts_exactly_31_days() -> None:
-    assert isinstance(resolve_window("2026-11-02", "2026-12-02", TODAY), DLPWindow)
+    assert isinstance(resolve_window("2026-11-02", "2026-12-02", UTC, NOW), DLPWindow)
+
+
+def test_window_dates_are_local_days_in_the_requested_zone() -> None:
+    window = resolve_window("2026-12-10", "2026-12-10", SAO_PAULO, NOW)
+    assert window == DLPWindow(start=_at(10, 3), end_exclusive=_at(11, 3))
+
+
+def test_default_window_ends_on_the_local_today_not_the_utc_one() -> None:
+    late_evening_in_sao_paulo = datetime(2026, 12, 14, 1, tzinfo=timezone.utc)
+    window = resolve_window(None, None, SAO_PAULO, late_evening_in_sao_paulo)
+    assert isinstance(window, DLPWindow)
+    assert window.end_exclusive == _at(14, 3)
+
+
+def test_unknown_zone_is_a_bad_request() -> None:
+    assert isinstance(resolve_zone("Mars/Olympus"), BadRequest)
+    assert resolve_zone("America/Sao_Paulo") == SAO_PAULO
 
 
 def test_admin_scope_reads_every_team_or_one_chosen_team() -> None:
-    assert resolve_team_filter(AllTeams(), None) == {}
-    assert resolve_team_filter(AllTeams(), "t9") == {"team_id": "t9"}
+    assert resolve_team_filter(AllTeams(), None) is None
+    assert resolve_team_filter(AllTeams(), "t9") == ("t9",)
 
 
 def test_member_scope_is_limited_to_their_teams_and_forbidden_elsewhere() -> None:
     scope = Teams(frozenset({"t1", "t2"}))
-    assert resolve_team_filter(scope, None) == {"team_id": {"in": ["t1", "t2"]}}
-    assert resolve_team_filter(scope, "t2") == {"team_id": "t2"}
+    assert resolve_team_filter(scope, None) == ("t1", "t2")
+    assert resolve_team_filter(scope, "t2") == ("t2",)
     assert isinstance(resolve_team_filter(scope, "t3"), Forbidden)
 
 
@@ -132,11 +155,11 @@ async def test_list_filters_by_window_team_action_and_rule_newest_first() -> Non
             FakeEvent("e", _at(1), "t1"),
         )
     )
-    window = resolve_window("2026-12-07", "2026-12-13", TODAY)
+    window = resolve_window("2026-12-07", "2026-12-13", UTC, NOW)
     assert isinstance(window, DLPWindow)
 
-    everything = await list_dlp_events(table, events_where(window, {"team_id": "t1"}, None, None), 1, 50)
-    routed_cpf = await list_dlp_events(table, events_where(window, {"team_id": "t1"}, "route", "cpf"), 1, 50)
+    everything = await list_dlp_events(table, events_where(window, ("t1",), None, None), 1, 50)
+    routed_cpf = await list_dlp_events(table, events_where(window, ("t1",), "route", "cpf"), 1, 50)
 
     assert [e.id for e in everything.events] == ["d", "b", "a"]
     assert everything.total == 3
@@ -148,9 +171,9 @@ async def test_list_filters_by_window_team_action_and_rule_newest_first() -> Non
 @pytest.mark.asyncio
 async def test_pages_split_results_while_total_counts_all_matches() -> None:
     table = FakeTable(rows=tuple(FakeEvent(f"e{i}", _at(8, i), "t1") for i in range(5)))
-    window = resolve_window(None, None, TODAY)
+    window = resolve_window(None, None, UTC, NOW)
     assert isinstance(window, DLPWindow)
-    where = events_where(window, {}, None, None)
+    where = events_where(window, None, None, None)
 
     first, last = await list_dlp_events(table, where, 1, 2), await list_dlp_events(table, where, 3, 2)
 
@@ -177,8 +200,63 @@ def test_route_rejects_page_size_over_100_and_non_member_team() -> None:
         assert client.get("/dlp/events", params={"page_size": 101}).status_code == 422
         assert client.get("/dlp/events", params={"team_id": "t9"}).status_code == 403
         assert client.get("/dlp/events", params={"team_id": ""}).status_code == 200
+        assert client.get("/dlp/events/overview", params={"team_id": "t9"}).status_code == 403
+        assert client.get("/dlp/events/overview", params={"tz": "Mars/Olympus"}).status_code == 400
         assert (
             client.get("/dlp/events", params={"start_date": "2026-01-01", "end_date": "2026-03-01"}).status_code == 400
         )
     finally:
         app.dependency_overrides.clear()
+
+
+@dataclass(frozen=True, slots=True)
+class FakeDb:
+    calls: list[tuple[str, tuple[object, ...]]] = field(default_factory=list)  # mutable-ok: records calls
+
+    async def query_raw(self, query: str, *args: object) -> Sequence[Mapping[str, object]]:
+        self.calls.append((query, args))
+        if "GROUP BY action" in query:
+            return ({"key": "route", "count": 6}, {"key": "block", "count": 2})
+        if "to_char" in query:
+            return ({"day": "2026-12-12", "action": "route", "count": 6},)
+        if "GROUP BY team_id" in query:
+            return ({"key": "t1", "count": 8},)
+        if "unnest" in query:
+            return ({"key": "br_cpf", "count": 5}, {"key": "email", "count": 4})
+        if "routed_model_group" in query:
+            return ({"key": "local", "count": 6},)
+        return ({"key": None, "count": 3},)
+
+
+@pytest.mark.asyncio
+async def test_overview_derives_total_and_share_and_queries_the_previous_window_of_equal_length() -> None:
+    db = FakeDb()
+    window = DLPWindow(start=_at(7, 3), end_exclusive=_at(14, 3))
+
+    overview = await dlp_overview(db, window, ("t1",), SAO_PAULO)
+
+    assert (overview.total, overview.protected_share, overview.previous_total) == (8, 1.0, 3)
+    assert overview.totals == {"route": 6, "block": 2}
+    assert [r.key for r in overview.by_rule] == ["br_cpf", "email"]
+    previous_args = next(args for q, args in db.calls if "SELECT NULL" in q)
+    assert previous_args == ("2026-11-30T03:00:00", "2026-12-07T03:00:00", '["t1"]')
+    trend_args = next(args for q, args in db.calls if "to_char" in q)
+    assert trend_args == ("2026-12-07T03:00:00", "2026-12-14T03:00:00", '["t1"]', "America/Sao_Paulo")
+
+
+@pytest.mark.asyncio
+async def test_overview_for_all_teams_sends_no_team_list() -> None:
+    db = FakeDb()
+    await dlp_overview(db, DLPWindow(start=_at(7, 0), end_exclusive=_at(14, 0)), None, UTC)
+    assert all(args[2] is None for _, args in db.calls)
+
+
+def test_previous_window_keeps_local_midnight_across_a_dst_change() -> None:
+    new_york = ZoneInfo("America/New_York")
+    window = resolve_window("2027-03-15", "2027-03-21", new_york, NOW)
+    assert isinstance(window, DLPWindow)
+
+    previous = previous_window(window, new_york)
+
+    assert previous.start.astimezone(new_york) == datetime(2027, 3, 8, tzinfo=new_york)
+    assert previous.end_exclusive == window.start
