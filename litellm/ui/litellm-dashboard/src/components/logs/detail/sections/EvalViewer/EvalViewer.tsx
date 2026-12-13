@@ -83,7 +83,7 @@ function EvalEntryCard({ entry }: { entry: EvalInformation }) {
                   render={
                     <span
                       className="text-muted-foreground"
-                      style={{ fontSize: 12, cursor: "help", borderBottom: "1px dashed #aaa" }}
+                      style={{ fontSize: 12, cursor: "help", borderBottom: "1px dashed var(--muted-foreground)" }}
                     />
                   }
                 >
@@ -128,7 +128,7 @@ function EvalEntryCard({ entry }: { entry: EvalInformation }) {
                 <TableHead style={{ width: 75 }}>
                   <TooltipProvider>
                     <Tooltip>
-                      <TooltipTrigger render={<span style={{ borderBottom: "1px dashed #aaa", cursor: "help" }} />}>
+                      <TooltipTrigger render={<span style={{ borderBottom: "1px dashed var(--muted-foreground)", cursor: "help" }} />}>
                         {t("logs.detail.eval.columns.weighted")}
                       </TooltipTrigger>
                       <TooltipContent>{t("logs.detail.eval.columns.weightedTooltip")}</TooltipContent>

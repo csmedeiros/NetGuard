@@ -179,7 +179,7 @@ function SelectionBracket({
   const handle = "absolute inset-y-0 w-[2px] cursor-ew-resize bg-primary";
   const tick =
     "before:absolute before:top-0 before:h-[2px] before:w-2 before:bg-inherit after:absolute after:bottom-0 after:h-[2px] after:w-2 after:bg-inherit";
-  const edgeLabel = "pointer-events-none absolute -bottom-5 font-mono text-xs whitespace-nowrap text-info tabular-nums";
+  const edgeLabel = "pointer-events-none absolute -bottom-5 font-mono text-xs whitespace-nowrap text-primary tabular-nums";
   return (
     <>
       <div
