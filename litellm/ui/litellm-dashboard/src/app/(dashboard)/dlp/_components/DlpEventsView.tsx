@@ -80,7 +80,8 @@ const messageRole = (message: unknown) =>
 
 function EventDetail({ event, timeZone, onClose }: { event: DlpEvent | null; timeZone: string; onClose: () => void }) {
   const { t } = useTranslation();
-  const messages = Array.isArray(event?.masked_messages) ? event.masked_messages : [event?.masked_messages];
+  const raw = event?.masked_messages;
+  const messages = raw == null ? [] : [raw].flat();
   return (
     <Sheet open={event !== null} onOpenChange={(open) => !open && onClose()}>
       <SheetContent className="w-full overflow-y-auto sm:max-w-xl">

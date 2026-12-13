@@ -67,21 +67,34 @@ describe("DlpEventsView", () => {
     expect(lastQuery()).toMatchObject(expected);
   });
 
-  it("filters by action and rule and goes back to the first page", async () => {
+  it.each([
+    ["Action", "block", { action: "block" }],
+    ["Rule", "email", { rule: "email" }],
+    ["Team", "team-a", { teamId: "team-a" }],
+  ])("filtering by %s sends the filter and goes back to the first page", async (label, option, filter) => {
     const user = userEvent.setup();
     renderView();
     await user.click(screen.getByRole("button", { name: /next/i }));
     expect(lastQuery()).toMatchObject({ page: 2 });
 
-    await user.click(screen.getByRole("combobox", { name: "Action" }));
-    await user.click(await screen.findByRole("option", { name: "block" }));
-    await user.click(screen.getByRole("combobox", { name: "Rule" }));
-    await user.click(await screen.findByRole("option", { name: "email" }));
-    await user.click(screen.getByRole("combobox", { name: "Team" }));
-    await user.click(await screen.findByRole("option", { name: "team-a" }));
+    await user.click(screen.getByRole("combobox", { name: label }));
+    await user.click(await screen.findByRole("option", { name: option }));
 
-    const expected = { action: "block", rule: "email", teamId: "team-a", page: 1 };
+    const expected = { ...filter, page: 1 };
     expect(lastQuery()).toMatchObject(expected);
+  });
+
+  it("shows no message card when the event has no stored messages", async () => {
+    useDlpEventsMock.mockReturnValue({
+      data: { events: [{ ...event, masked_messages: null }], total: 1, page: 1, page_size: 25 },
+      isLoading: false,
+      isError: false,
+    });
+    const user = userEvent.setup();
+    renderView();
+    await user.click(screen.getAllByRole("row")[1]);
+    const panel = await screen.findByRole("dialog");
+    expect(within(panel).queryByText("null")).not.toBeInTheDocument();
   });
 
   it("opens the masked prompt of a clicked row", async () => {

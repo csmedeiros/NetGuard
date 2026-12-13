@@ -234,6 +234,7 @@ export default function DlpOverviewView({
             </p>
           ) : (
             <DlpEventsView
+              key={`${startDay}|${endDay}|${timeZone}`}
               accessToken={accessToken}
               startDay={startDay}
               endDay={endDay}
