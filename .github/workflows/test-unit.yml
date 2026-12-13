@@ -3,14 +3,14 @@ name: unit
 on:
   pull_request:
     branches:
-      - main
+      - master
       - "litellm_**"
       - "rc/**"
       - "stable/**"
       - "lts/**"
   push:
     branches:
-      - main
+      - master
   merge_group:
   workflow_dispatch:
 

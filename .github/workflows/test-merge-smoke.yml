@@ -2,9 +2,9 @@ name: smoke
 
 on:
   pull_request:
-    branches: [main, litellm_internal_staging, litellm_oss_staging, "litellm_**"]
+    branches: [master, litellm_internal_staging, litellm_oss_staging, "litellm_**"]
   push:
-    branches: [main]
+    branches: [master]
   workflow_dispatch:
 
 permissions:

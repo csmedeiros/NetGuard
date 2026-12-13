@@ -3,11 +3,11 @@ name: lint
 on:
   pull_request:
     branches:
-      - main
+      - master
       - "litellm_**"
   push:
     branches:
-      - main
+      - master
 
 permissions:
   contents: read
