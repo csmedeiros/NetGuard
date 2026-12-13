@@ -5,7 +5,8 @@
       "command": "${CLAUDE_PROJECT_DIR:-.}/.github/codegraph/bin/codegraph",
       "args": ["mcp"],
       "env": {
-        "CODEGRAPH_REPO": "${CLAUDE_PROJECT_DIR:-.}"
+        "CODEGRAPH_REPO": "${CLAUDE_PROJECT_DIR:-.}",
+        "CODEGRAPH_WATCH": "1"
       }
     },
     "codegraph-ui": {
@@ -15,7 +16,8 @@
       "env": {
         "CODEGRAPH_LANG": "ts",
         "CODEGRAPH_NAME": "NetGuard-ui",
-        "CODEGRAPH_REPO": "${CLAUDE_PROJECT_DIR:-.}/litellm/ui/litellm-dashboard"
+        "CODEGRAPH_REPO": "${CLAUDE_PROJECT_DIR:-.}/litellm/ui/litellm-dashboard",
+        "CODEGRAPH_WATCH": "1"
       }
     }
   }

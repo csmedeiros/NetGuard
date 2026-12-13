@@ -18,7 +18,7 @@ import tempfile
 import time
 from pathlib import Path
 
-from watchfiles import Change, watch as fs_watch
+from watchfiles import watch as fs_watch
 
 from . import db
 from .config import HOME, Config
@@ -49,12 +49,6 @@ def _run_subprocess_job(cfg: Config, job_id: int, paths: list[str] | None) -> in
     return proc.returncode
 
 
-def _filter(cfg: Config):
-    def f(change: Change, path: str) -> bool:
-        return is_indexable(cfg, Path(path))
-    return f
-
-
 def watch(cfg: Config) -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     con = db.connect(cfg.db_path)
@@ -74,10 +68,13 @@ def watch(cfg: Config) -> None:
     # watchfiles agrupa por ~100ms e devolve conjunto vazio a cada 'rust_timeout' sem eventos;
     # o debounce de verdade é feito aqui para registrar o job como 'queued' JÁ no 1º evento
     # (o MCP passa a esperar imediatamente, sem janela de grafo desatualizado).
-    for changes in fs_watch(cfg.repo, watch_filter=_filter(cfg), debounce=100, step=50,
-                            rust_timeout=250, yield_on_timeout=True, recursive=True,
-                            raise_interrupt=False):
+    # sem watch_filter: eventos descartados (ex.: o -shm do próprio banco, tocado pelo MCP enquanto
+    # espera o job) não devolvem o controle e o debounce nunca venceria; o filtro é aplicado aqui
+    for raw in fs_watch(cfg.repo, watch_filter=None, debounce=100, step=50,
+                        rust_timeout=250, yield_on_timeout=True, recursive=True,
+                        raise_interrupt=False):
         now = time.time()
+        changes = {c for c in raw if is_indexable(cfg, Path(c[1]))}
         if changes:
             pending.update(str(Path(p).resolve().relative_to(cfg.repo)) for _, p in changes)
             last_event = now
