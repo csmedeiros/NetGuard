@@ -9,7 +9,7 @@ O `netguard` é um roteador fino. Carregue a skill escolhida com a Skill tool e 
 
 **Regra obrigatória — card e PR:** toda mudança no repositório tem um card do Linear no time `CM`, sempre no projeto **NetGuard**, e entra na `master` só por PR. A branch se chama exatamente como o card, em maiúsculas (`CM-123`). Não use o nome em minúsculas que o botão de branch do Linear gera (`cm-123`): o check recusa. Sem card, crie ou peça um antes de editar. O ruleset da `master` recusa push direto e só libera o merge com todos os CIs obrigatórios verdes, incluindo `linear-branch-name`.
 
-**Regra obrigatória — sync com a main:** o hook `pre-push` (`litellm/scripts/githooks/pre-push`, ativado por `make install-hooks`) busca a branch padrão do remote e recusa o push de branch que não a contenha. Antes do push, faça `git fetch origin master` e `git merge origin/master` (ou rebase) na branch. Nunca contorne com `--no-verify`. Em clone ou worktree novo, rode `make install-hooks`, senão o hook não dispara.
+**Regra obrigatória — sync com a master:** o hook `pre-push` (`litellm/scripts/githooks/pre-push`, ativado por `make install-hooks`) busca a branch padrão do remote e recusa o push de branch que não a contenha. Antes do push, faça `git fetch origin master` e `git merge origin/master` (ou rebase) na branch. Nunca contorne com `--no-verify`. Em clone ou worktree novo, rode `make install-hooks`, senão o hook não dispara.
 
 ## Fluxo
 
