@@ -341,7 +341,8 @@ class UnifiedLLMGuardrails(CustomLogger):
                 data=data,
                 guardrail_to_apply=guardrail_to_apply,
                 litellm_logging_obj=data.get("litellm_logging_obj"),
-            )
+            ),
+            data,  # pyright: ignore[reportUnknownArgumentType]  # hook data is an untyped dict
         )
 
         if not guardrail_to_apply.records_own_guardrail_information:

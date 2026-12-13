@@ -2101,6 +2101,7 @@ _ROUTE_AND_MASK_PROMPT: Final = "cpf 123.456.789-09, email jane.doe@example.com"
         ),
         ("aresponses", {"input": _ROUTE_AND_MASK_PROMPT}),
         ("atext_completion", {"prompt": _ROUTE_AND_MASK_PROMPT}),
+        ("create_video", {"prompt": _ROUTE_AND_MASK_PROMPT}),
     ],
 )
 async def test_a_routed_request_still_masks_its_mask_rules_before_reaching_the_destination(
@@ -2127,6 +2128,7 @@ async def test_a_routed_request_still_masks_its_mask_rules_before_reaching_the_d
     sent: Final = json.dumps({key: payload_value for key, payload_value in request_data.items() if key in payload})
     assert "jane.doe@example.com" not in sent
     assert "123.456.789-09" in sent
+    assert '"guardrail_status": "guardrail_intervened"' in json.dumps(request_data, default=str)
 
 
 @pytest.mark.asyncio

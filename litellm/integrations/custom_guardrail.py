@@ -19,7 +19,6 @@ from typing import (
     Optional,
     Protocol,
     TypeAlias,
-    TypeVar,
     cast,
     get_args,
 )
@@ -109,25 +108,29 @@ DEFAULT_ADVISORY_MESSAGE: Final = (
     "helpfully if the request is legitimate, or decline if it is not."
 )
 
-_T = TypeVar("_T")
-
 _DeferredReroutes: TypeAlias = list[SensitiveDataRouteException]
 _deferred_reroutes: Final[contextvars.ContextVar[_DeferredReroutes | None]] = contextvars.ContextVar(
     "litellm_deferred_reroutes", default=None
 )
 
 
-async def rerouting_after(work: Awaitable[_T]) -> _T:
-    """Raise a reroute requested during ``work`` only once ``work`` has written its masked text back."""
-    requested: Final[list[SensitiveDataRouteException]] = []  # mutable-ok: guardrails append from nested calls
+async def rerouting_after(
+    work: Awaitable[dict[str, object]],  # mutable-ok: endpoint handlers return the request dict
+    live_request: dict[str, object],  # mutable-ok: the proxy reroutes this dict
+) -> dict[str, object]:  # mutable-ok: endpoint handlers return the request dict
+    """Raise a reroute requested during ``work`` only once its masked request is in ``live_request``."""
+    requested: Final[_DeferredReroutes] = []
     token: Final = _deferred_reroutes.set(requested)
     try:
         result: Final = await work
     finally:
         _deferred_reroutes.reset(token)
-    if requested:
-        raise requested[0]
-    return result
+    if not requested:
+        return result
+    if result is not live_request:
+        live_request.clear()
+        live_request.update(result)
+    raise requested[0]
 
 
 _guardrail_self_recorded: Final[contextvars.ContextVar[bool]] = contextvars.ContextVar(

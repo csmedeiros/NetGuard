@@ -1499,7 +1499,7 @@ class ContentFilterGuardrail(CustomGuardrail):
         self,
         detections: Sequence[ContentFilterDetection],
         request_data: dict[str, object],  # mutable-ok: handle_sensitive_data_detection takes the live request dict
-    ) -> None:
+    ) -> bool:
         routed_patterns: Final = sorted(
             {
                 detection["pattern_name"]
@@ -1509,6 +1509,7 @@ class ContentFilterGuardrail(CustomGuardrail):
         )
         if routed_patterns:
             self.handle_sensitive_data_detection(request_data, {"matched_rules": routed_patterns})
+        return bool(routed_patterns)
 
     def _mask_step(
         self,
@@ -2204,8 +2205,8 @@ class ContentFilterGuardrail(CustomGuardrail):
                     request_data=request_data, detections=detections, logging_obj=logging_obj
                 )
 
-            if routes_request:
-                self._route_request_on_sensitive_patterns(detections, request_data)
+            if routes_request and self._route_request_on_sensitive_patterns(detections, request_data):
+                status = "guardrail_intervened"  # rebind-ok: a deferred reroute still counts as an intervention
 
             # Count masked entities by type
             self._count_masked_entities(detections, masked_entity_count)
