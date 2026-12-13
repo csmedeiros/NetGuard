@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+import asyncio
+import json
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta, timezone
-from typing import TYPE_CHECKING, Annotated, Final, Literal, TypeAlias
+from typing import TYPE_CHECKING, Annotated, Final, Literal, LiteralString, Protocol, TypeAlias
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from pydantic import BaseModel, ConfigDict, JsonValue
+from pydantic import BaseModel, ConfigDict, JsonValue, TypeAdapter
 
 from litellm.proxy._types import LitellmUserRoles, UserAPIKeyAuth
 from litellm.proxy.auth.user_api_key_auth import user_api_key_auth
@@ -56,6 +59,7 @@ class Forbidden:
 
 
 DLPQueryError: TypeAlias = BadRequest | Forbidden
+TeamFilter: TypeAlias = tuple[str, ...] | None
 
 
 class DLPEventRow(BaseModel):
@@ -79,9 +83,105 @@ class DLPEventsResponse(BaseModel):
     page_size: int
 
 
-def resolve_window(start_date: str | None, end_date: str | None, today: date) -> DLPWindow | BadRequest:
+class DLPCount(BaseModel):
+    model_config = ConfigDict(frozen=True)
+    key: str | None
+    count: int
+
+
+class DLPTrendPoint(BaseModel):
+    model_config = ConfigDict(frozen=True)
+    day: str
+    action: str
+    count: int
+
+
+class DLPOverviewResponse(BaseModel):
+    model_config = ConfigDict(frozen=True)
+    totals: Mapping[str, int]
+    total: int
+    protected_share: float
+    previous_total: int
+    trend: tuple[DLPTrendPoint, ...]
+    by_team: tuple[DLPCount, ...]
+    by_rule: tuple[DLPCount, ...]
+    by_destination: tuple[DLPCount, ...]
+
+
+class RawQueries(Protocol):
+    async def query_raw(self, query: LiteralString, *args: object) -> Sequence[Mapping[str, object]]: ...
+
+
+_COUNTS: Final = TypeAdapter(tuple[DLPCount, ...])
+_TREND: Final = TypeAdapter(tuple[DLPTrendPoint, ...])
+_FROM: Final = """ FROM "LiteLLM_DLPEventLogs" WHERE "startTime" >= $1::timestamp AND "startTime" < $2::timestamp
+    AND ($3::jsonb IS NULL OR team_id IN (SELECT jsonb_array_elements_text($3::jsonb))) """
+_BY_ACTION: Final = "SELECT action AS key, count(*)::int AS count" + _FROM + "GROUP BY action"
+_TOTAL: Final = "SELECT NULL AS key, count(*)::int AS count" + _FROM
+_BY_TEAM: Final = "SELECT team_id AS key, count(*)::int AS count" + _FROM + "GROUP BY team_id ORDER BY count DESC, key"
+_BY_DESTINATION: Final = (
+    "SELECT routed_model_group AS key, count(*)::int AS count"
+    + _FROM
+    + "AND action = 'route' GROUP BY routed_model_group ORDER BY count DESC, key"
+)
+_BY_RULE: Final = (
+    "SELECT rule AS key, count(*)::int AS count FROM (SELECT unnest(matched_rules) AS rule"
+    + _FROM
+    + ") rules GROUP BY rule ORDER BY count DESC, key"
+)
+_TREND_SQL: Final = (
+    "SELECT to_char((\"startTime\" AT TIME ZONE 'UTC') AT TIME ZONE $4, 'YYYY-MM-DD') AS day, action,"
+    + " count(*)::int AS count"
+    + _FROM
+    + "GROUP BY 1, 2 ORDER BY 1, 2"
+)
+
+
+def _naive_utc(moment: datetime) -> str:
+    return moment.astimezone(timezone.utc).replace(tzinfo=None).isoformat()
+
+
+async def dlp_overview(
+    db: RawQueries, window: DLPWindow, team_filter: TeamFilter, zone: ZoneInfo
+) -> DLPOverviewResponse:
+    teams: Final = None if team_filter is None else json.dumps(list(team_filter))
+    previous: Final = DLPWindow(start=window.start - (window.end_exclusive - window.start), end_exclusive=window.start)
+    args: Final = (_naive_utc(window.start), _naive_utc(window.end_exclusive), teams)
+    by_action, prev, trend, by_team, by_rule, by_destination = await asyncio.gather(
+        db.query_raw(_BY_ACTION, *args),
+        db.query_raw(_TOTAL, _naive_utc(previous.start), _naive_utc(previous.end_exclusive), teams),
+        db.query_raw(_TREND_SQL, *args, zone.key),
+        db.query_raw(_BY_TEAM, *args),
+        db.query_raw(_BY_RULE, *args),
+        db.query_raw(_BY_DESTINATION, *args),
+    )
+    totals: Final = {c.key or "": c.count for c in _COUNTS.validate_python(by_action)}
+    total: Final = sum(totals.values())
+    protected: Final = totals.get("route", 0) + totals.get("block", 0)
+    return DLPOverviewResponse(
+        totals=totals,
+        total=total,
+        protected_share=protected / total if total else 0.0,
+        previous_total=sum(c.count for c in _COUNTS.validate_python(prev)),
+        trend=_TREND.validate_python(trend),
+        by_team=_COUNTS.validate_python(by_team),
+        by_rule=_COUNTS.validate_python(by_rule),
+        by_destination=_COUNTS.validate_python(by_destination),
+    )
+
+
+def resolve_zone(tz: str) -> ZoneInfo | BadRequest:
     try:
-        end: Final = date.fromisoformat(end_date) if end_date else today
+        return ZoneInfo(tz)
+    except (ZoneInfoNotFoundError, ValueError):
+        return BadRequest(f"unknown time zone {tz!r}")
+
+
+def resolve_window(
+    start_date: str | None, end_date: str | None, zone: ZoneInfo, now: datetime
+) -> DLPWindow | BadRequest:
+    try:
+        end: Final = date.fromisoformat(end_date) if end_date else now.astimezone(zone).date()
         start: Final = (
             date.fromisoformat(start_date) if start_date else end - timedelta(days=DLP_DEFAULT_RANGE_DAYS - 1)
         )
@@ -92,32 +192,33 @@ def resolve_window(start_date: str | None, end_date: str | None, today: date) ->
     if (end - start).days + 1 > DLP_MAX_RANGE_DAYS:
         return BadRequest(f"date range must be at most {DLP_MAX_RANGE_DAYS} days")
     return DLPWindow(
-        start=datetime.combine(start, time.min, tzinfo=timezone.utc),
-        end_exclusive=datetime.combine(end + timedelta(days=1), time.min, tzinfo=timezone.utc),
+        start=datetime.combine(start, time.min, tzinfo=zone).astimezone(timezone.utc),
+        end_exclusive=datetime.combine(end + timedelta(days=1), time.min, tzinfo=zone).astimezone(timezone.utc),
     )
 
 
-def resolve_team_filter(scope: TeamScope, team_id: str | None) -> Mapping[str, object] | Forbidden:
+def resolve_team_filter(scope: TeamScope, team_id: str | None) -> TeamFilter | Forbidden:
+    """`None` reads every team. A tuple restricts the read to those team ids."""
     match scope:
         case AllTeams():
-            return {} if team_id is None else {"team_id": team_id}
+            return None if team_id is None else (team_id,)
         case Teams(ids=ids):
             if team_id is None:
-                return {"team_id": {"in": sorted(ids)}}
+                return tuple(sorted(ids))
             if team_id in ids:
-                return {"team_id": team_id}
+                return (team_id,)
             return Forbidden("team_id is outside the teams this key can read")
 
 
 def events_where(
     window: DLPWindow,
-    team_filter: Mapping[str, object],
+    team_filter: TeamFilter,
     action: Literal["route", "block"] | None,
     rule: str | None,
 ) -> Mapping[str, object]:
     return {
         "startTime": {"gte": window.start, "lt": window.end_exclusive},
-        **team_filter,
+        **({} if team_filter is None else {"team_id": {"in": list(team_filter)}}),
         **({} if action is None else {"action": action}),
         **({} if rule is None else {"matched_rules": {"has": rule}}),
     }
@@ -162,6 +263,26 @@ async def caller_team_scope(
     return Teams(frozenset((*key_team, *(await member_teams(auth)))))
 
 
+async def resolve_query(
+    auth: UserAPIKeyAuth,
+    member_teams: Callable[[UserAPIKeyAuth], Awaitable[Sequence[str]]],
+    start_date: str | None,
+    end_date: str | None,
+    tz: str,
+    team_id: str | None,
+) -> tuple[DLPWindow, TeamFilter, ZoneInfo] | DLPQueryError:
+    zone: Final = resolve_zone(tz)
+    if isinstance(zone, BadRequest):
+        return zone
+    window: Final = resolve_window(start_date, end_date, zone, datetime.now(timezone.utc))
+    if isinstance(window, BadRequest):
+        return window
+    team_filter: Final = resolve_team_filter(await caller_team_scope(auth, member_teams), team_id or None)
+    if isinstance(team_filter, Forbidden):
+        return team_filter
+    return window, team_filter, zone
+
+
 def as_http_error(error: DLPQueryError) -> HTTPException:
     match error:
         case BadRequest(detail=detail):
@@ -177,9 +298,10 @@ def as_http_error(error: DLPQueryError) -> HTTPException:
 )
 async def dlp_events(
     user_api_key_dict: Annotated[UserAPIKeyAuth, Depends(user_api_key_auth)],
-    start_date: Annotated[str | None, Query(description="YYYY-MM-DD, UTC")] = None,
-    end_date: Annotated[str | None, Query(description="YYYY-MM-DD, UTC, inclusive")] = None,
+    start_date: Annotated[str | None, Query(description="YYYY-MM-DD in tz")] = None,
+    end_date: Annotated[str | None, Query(description="YYYY-MM-DD in tz, inclusive")] = None,
     team_id: str | None = None,
+    tz: Annotated[str, Query(description="IANA time zone of the dates")] = "UTC",
     action: Literal["route", "block"] | None = None,
     rule: str | None = None,
     page: Annotated[int, Query(ge=1)] = 1,
@@ -190,14 +312,10 @@ async def dlp_events(
     from litellm.proxy.proxy_server import prisma_client
     from litellm.repositories.table_repositories import DLPEventLogsRepository
 
-    window: Final = resolve_window(start_date, end_date, datetime.now(timezone.utc).date())
-    if isinstance(window, BadRequest):
-        raise as_http_error(window)
-    team_filter: Final = resolve_team_filter(
-        await caller_team_scope(user_api_key_dict, get_user_team_ids), team_id or None
-    )
-    if isinstance(team_filter, Forbidden):
-        raise as_http_error(team_filter)
+    query: Final = await resolve_query(user_api_key_dict, get_user_team_ids, start_date, end_date, tz, team_id)
+    if isinstance(query, BadRequest | Forbidden):
+        raise as_http_error(query)
+    window, team_filter, _ = query
     if prisma_client is None:
         return DLPEventsResponse(events=(), total=0, page=page, page_size=page_size)
     return await list_dlp_events(
@@ -206,3 +324,33 @@ async def dlp_events(
         page,
         page_size,
     )
+
+
+@router.get("/dlp/events/overview", tags=["Guardrails"], response_model=DLPOverviewResponse)
+async def dlp_events_overview(
+    user_api_key_dict: Annotated[UserAPIKeyAuth, Depends(user_api_key_auth)],
+    start_date: Annotated[str | None, Query(description="YYYY-MM-DD in tz")] = None,
+    end_date: Annotated[str | None, Query(description="YYYY-MM-DD in tz, inclusive")] = None,
+    team_id: str | None = None,
+    tz: Annotated[str, Query(description="IANA time zone of the dates and of the daily trend")] = "UTC",
+) -> DLPOverviewResponse:
+    """Totals, trend, and breakdowns of DLP events for the caller's teams."""
+    from litellm.proxy.guardrails.guardrail_endpoints import get_user_team_ids
+    from litellm.proxy.proxy_server import prisma_client
+
+    query: Final = await resolve_query(user_api_key_dict, get_user_team_ids, start_date, end_date, tz, team_id)
+    if isinstance(query, BadRequest | Forbidden):
+        raise as_http_error(query)
+    window, team_filter, zone = query
+    if prisma_client is None:
+        return DLPOverviewResponse(
+            totals={},
+            total=0,
+            protected_share=0.0,
+            previous_total=0,
+            trend=(),
+            by_team=(),
+            by_rule=(),
+            by_destination=(),
+        )
+    return await dlp_overview(prisma_client.read_db, window, team_filter, zone)

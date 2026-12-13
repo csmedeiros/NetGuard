@@ -906,6 +906,7 @@ class LiteLLMRoutes(enum.Enum):
             "/guardrails/list",
             "/v2/guardrails/list",
             "/dlp/events",
+            "/dlp/events/overview",
             "/project/list",
             "/project/info",
             # Read-only search tool routes power the Search Tools UI page.
@@ -932,6 +933,7 @@ class LiteLLMRoutes(enum.Enum):
             "/tag/daily/activity/export",
             "/tag/list",
             "/dlp/events",
+            "/dlp/events/overview",
         ]
     )
 
@@ -1145,6 +1147,7 @@ class LiteLLMRoutes(enum.Enum):
             "/guardrails/submissions/{guardrail_id}",
             "/guardrails/usage/overview",
             "/dlp/events",
+            "/dlp/events/overview",
             "/policies/attachments/list",
             # MCP semantic filter settings (read).
             "/get/mcp_semantic_filter_settings",
