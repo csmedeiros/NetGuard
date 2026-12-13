@@ -103,7 +103,7 @@ export const ByokCredentialModal: React.FC<ByokCredentialModalProps> = ({ server
                   L
                 </div>
                 <ArrowRight className="size-4.5 text-muted-foreground" />
-                <div className="w-14 h-14 rounded-xl bg-linear-to-br from-blue-600 to-indigo-800 flex items-center justify-center text-white font-bold text-xl shadow-sm">
+                <div className="w-14 h-14 rounded-xl bg-linear-to-br from-info to-primary/20 flex items-center justify-center text-white font-bold text-xl shadow-sm">
                   {firstLetter}
                 </div>
               </div>

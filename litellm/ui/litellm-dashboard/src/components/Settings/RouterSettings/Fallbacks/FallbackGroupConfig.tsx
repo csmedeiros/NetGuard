@@ -91,7 +91,7 @@ export function FallbackGroupConfig({
 
       {/* Visual Connection */}
       <div className="flex items-center justify-center -my-4 z-raised">
-        <div className="bg-indigo-50 text-indigo-500 px-4 py-1 rounded-full text-xs font-bold border border-indigo-100 flex items-center gap-2 shadow-xs dark:bg-indigo-950 dark:text-indigo-300 dark:border-indigo-900">
+        <div className="bg-primary/10 text-primary px-4 py-1 rounded-full text-xs font-bold border border-primary/30 flex items-center gap-2 shadow-xs ">
           <ArrowDown className="w-4 h-4" />
           {t("routerSettings.fallbackGroupConfig.ifFails")}
         </div>
@@ -146,10 +146,10 @@ export function FallbackGroupConfig({
                 {group.fallbackModels.map((modelValue, index) => (
                   <li
                     key={`${modelValue}-${index}`}
-                    className="group flex items-center justify-between p-3 bg-card rounded-lg border border-border hover:border-indigo-300 hover:shadow-xs transition-all"
+                    className="group flex items-center justify-between p-3 bg-card rounded-lg border border-border hover:border-primary/30 hover:shadow-xs transition-all"
                   >
                     <div className="flex items-center gap-3">
-                      <div className="flex items-center justify-center w-6 h-6 rounded-sm bg-muted text-muted-foreground group-hover:text-indigo-500 group-hover:bg-indigo-50 dark:group-hover:text-indigo-300 dark:group-hover:bg-indigo-950">
+                      <div className="flex items-center justify-center w-6 h-6 rounded-sm bg-muted text-muted-foreground group-hover:text-primary group-hover:bg-primary/10 ">
                         <span className="text-xs font-bold">{index + 1}</span>
                       </div>
                       <div>

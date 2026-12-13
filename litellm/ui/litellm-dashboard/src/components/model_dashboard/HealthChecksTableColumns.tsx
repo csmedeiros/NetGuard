@@ -159,7 +159,7 @@ function RunHealthCheckButton({
           "rounded-md p-2 transition-colors",
           disabled
             ? "cursor-not-allowed bg-muted text-muted-foreground"
-            : "text-indigo-600 hover:bg-indigo-50 hover:text-indigo-700 dark:text-indigo-300 dark:hover:bg-indigo-950 dark:hover:text-indigo-200",
+            : "text-primary hover:bg-primary/10 hover:text-primary ",
         )}
       >
         <RunButtonIcon isLoading={isLoading} hasExistingStatus={hasExistingStatus} />
@@ -350,7 +350,7 @@ export const getHealthChecksTableColumns = (
       if (model.health_loading) {
         return (
           <div className="flex items-center space-x-2">
-            <DotPulse className="size-2 bg-indigo-500" />
+            <DotPulse className="size-2 bg-primary" />
             <span className="text-sm text-muted-foreground">
               {t("modelDashboard.healthChecksTableColumns.checking")}
             </span>

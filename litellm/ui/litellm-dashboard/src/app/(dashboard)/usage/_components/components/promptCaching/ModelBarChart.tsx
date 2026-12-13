@@ -26,7 +26,7 @@ const AXIS_TICKS = [0, 25, 50, 75, 100] as const;
 const getMetricTextTone = (row: ModelPromptCachingRow, barMetric: BarMetric): string => {
   if (barMetric !== BarMetric.HitRate) return "text-foreground";
   if (row.isLow) return "text-destructive";
-  if (row.isRegression) return "text-amber-600";
+  if (row.isRegression) return "text-warning";
   return "text-foreground";
 };
 
