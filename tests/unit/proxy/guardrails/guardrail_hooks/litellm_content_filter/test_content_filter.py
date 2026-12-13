@@ -2067,6 +2067,35 @@ async def test_route_pattern_reroutes_without_session_and_reports_only_rule_name
 
 
 @pytest.mark.asyncio
+async def test_a_routed_request_still_masks_its_mask_rules_before_reaching_the_destination() -> None:
+    guardrail: Final = ContentFilterGuardrail(
+        guardrail_name="dlp",
+        patterns=[
+            ContentFilterPattern(pattern_type="prebuilt", pattern_name="br_cpf", action=ContentFilterAction.ROUTE),
+            ContentFilterPattern(pattern_type="prebuilt", pattern_name="email", action=ContentFilterAction.MASK),
+        ],
+        on_sensitive_data="route",
+        sensitive_data_route_to_model="on-prem",
+    )
+    prompt: Final = "cpf 123.456.789-09, email jane.doe@example.com"
+    request_data: Final = {
+        "model": "gpt-4",
+        "system": prompt,
+        "messages": [
+            {"role": "user", "content": prompt},
+            {"role": "user", "content": [{"type": "text", "text": prompt}]},
+        ],
+    }
+
+    with pytest.raises(SensitiveDataRouteException):
+        await guardrail.apply_guardrail(inputs={"texts": [prompt]}, request_data=request_data, input_type="request")
+
+    sent: Final = json.dumps(request_data)
+    assert "jane.doe@example.com" not in sent
+    assert sent.count("123.456.789-09") == 3
+
+
+@pytest.mark.asyncio
 async def test_route_pattern_pins_the_session_when_one_is_present() -> None:
     with pytest.raises(SensitiveDataRouteException) as exc_info:
         await _routing_filter("on-prem").apply_guardrail(
