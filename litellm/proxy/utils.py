@@ -2757,6 +2757,28 @@ async def run_hook_subscribers(
     _ = kwargs_after(raise_v2_abort(result))
 
 
+def _team_route_to_model(guardrail_route_to_model: str, user_api_key_dict: UserAPIKeyAuth | None) -> str:
+    """The key's team picks the DLP destination through `metadata.dlp_route_to_model`; the guardrail's is the fallback.
+
+    A destination outside the team's allowed models raises the usual model access error.
+    """
+    if user_api_key_dict is None or user_api_key_dict.team_id is None:
+        return guardrail_route_to_model
+    team_route: Final = (user_api_key_dict.team_metadata or {}).get("dlp_route_to_model")
+    route_to_model: Final = team_route if isinstance(team_route, str) and team_route else guardrail_route_to_model
+    from litellm.proxy.auth.auth_checks import can_object_call_model
+    from litellm.proxy.proxy_server import llm_router
+
+    can_object_call_model(
+        model=route_to_model,
+        llm_router=llm_router,
+        models=user_api_key_dict.team_models,
+        team_id=user_api_key_dict.team_id,
+        object_type="team",
+    )
+    return route_to_model
+
+
 class ProxyLogging:
     """
     Logging/Custom Handlers for proxy.
@@ -4366,12 +4388,13 @@ class ProxyLogging:
             exc.sticky_session_routing,
         )
 
+        route_to_model: Final = _team_route_to_model(exc.route_to_model, user_api_key_dict)
         if exc.sticky_session_routing and exc.session_id:
             sensitive_routing_hook: Final = self.get_proxy_hook("sensitive_data_routing")
             if isinstance(sensitive_routing_hook, PROXY_SensitiveDataRoutingHandler):
                 await sensitive_routing_hook.set_session_routing(
                     session_id=exc.session_id,
-                    model=exc.route_to_model,
+                    model=route_to_model,
                     user_api_key_dict=user_api_key_dict,
                     guardrail_name=exc.guardrail_name,
                 )
@@ -4384,7 +4407,7 @@ class ProxyLogging:
                 )
 
         original_model: Final = data.get("model")
-        data["model"] = exc.route_to_model
+        data["model"] = route_to_model
 
         metadata: Final = data.get("metadata") or {}
         metadata["sensitive_data_routing_applied"] = True
