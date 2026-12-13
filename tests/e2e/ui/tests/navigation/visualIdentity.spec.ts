@@ -84,6 +84,43 @@ test.describe("Netcenter Cyber visual identity", () => {
     });
   }
 
+  test("frames the dark theme with the netguard wordmark and a dark top bar", async ({
+    page,
+  }) => {
+    await openWithTheme(page, "dark", "/ui");
+    const logo = page
+      .locator("header img:visible, [data-sidebar=header] img:visible")
+      .first();
+    await expect(logo).toBeVisible();
+    const orangePixels = await logo.evaluate(async (img: HTMLImageElement) => {
+      await img.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = img.naturalWidth;
+      canvas.height = img.naturalHeight;
+      const context = canvas.getContext("2d")!;
+      context.drawImage(img, 0, 0);
+      const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+      let count = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        if (
+          data[i + 3] > 200 &&
+          data[i] > 230 &&
+          data[i + 1] > 110 &&
+          data[i + 1] < 150 &&
+          data[i + 2] < 40
+        )
+          count++;
+      }
+      return count;
+    });
+    expect(orangePixels).toBeGreaterThan(500);
+    const topBar = await page
+      .locator("header.h-14")
+      .first()
+      .evaluate((el) => getComputedStyle(el).backgroundColor);
+    expect(topBar).toBe(rgb("#171717"));
+  });
+
   test("renders body text in Barlow and headings in Sora from self-hosted files", async ({
     page,
   }) => {
