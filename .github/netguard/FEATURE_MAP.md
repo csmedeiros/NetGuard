@@ -106,7 +106,7 @@ Cada feature lista os caminhos que são dela (`Próprios`) e os arquivos do Lite
   - `litellm/proxy/guardrails/guardrail_hooks/unified_guardrail/unified_guardrail.py`
   - `litellm/types/guardrails.py`
   - `litellm/exceptions.py` (`session_id` opcional)
-- **Rotas:** todas as rotas de LLM que passam pelos guardrails.
+- **Rotas:** as rotas de LLM que passam pelo `unified_guardrail`, onde `rerouting_after` é chamado.
 - **Dados:** grava eventos pela F3.
 - **Testes:**
   - `tests/unit/proxy/hooks/test_sensitive_data_routing.py`
@@ -115,7 +115,7 @@ Cada feature lista os caminhos que são dela (`Próprios`) e os arquivos do Lite
 
 ## F3 Persistência de eventos DLP
 
-- **O quê:** cada bloqueio, máscara ou reroute gera uma linha em `LiteLLM_DLPEventLogs` com hora, ação, regra, team e prompt mascarado.
+- **O quê:** cada bloqueio ou reroute gera uma linha (ação `block` ou `route`) em `LiteLLM_DLPEventLogs` com hora, ação, regra, team e prompt mascarado.
 - **Card:** M2.
 - **Próprios:**
   - `litellm/proxy/guardrails/dlp_event_log.py`
@@ -136,7 +136,7 @@ Cada feature lista os caminhos que são dela (`Próprios`) e os arquivos do Lite
 
 ## F4 API de eventos DLP
 
-- **O quê:** `GET /dlp/events` (lista paginada, filtrada por team) e `GET /dlp/events/overview` (tendência por janela de hora local).
+- **O quê:** `GET /dlp/events` (lista paginada, filtrada por team) e `GET /dlp/events/overview` (tendência diária no fuso `tz` informado).
 - **Card:** M3 (CM-89, CM-90, CM-93).
 - **Próprios:**
   - `litellm/proxy/guardrails/dlp_events_endpoints.py`
@@ -151,7 +151,7 @@ Cada feature lista os caminhos que são dela (`Próprios`) e os arquivos do Lite
 - **Rotas:** `GET /dlp/events`, `GET /dlp/events/overview`.
 - **Dados:** só lê `LiteLLM_DLPEventLogs`.
 - **Testes:** os três arquivos acima.
-- **Regra para quem muda:** quem não é admin só vê eventos dos próprios teams. Toda rota declara `RouteCategory` quando o upstream exigir.
+- **Regra para quem muda:** só `PROXY_ADMIN` e `PROXY_ADMIN_VIEW_ONLY` leem todos os teams. Os demais leem o team da própria key e os teams de que são membros. Toda rota declara `RouteCategory` quando o upstream exigir.
 
 ## F5 Dashboards de DLP
 
