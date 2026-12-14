@@ -8,7 +8,7 @@ on:
       - ".github/workflows/test-terraform-modules.yml"
   pull_request:
     branches:
-      - main
+      - master
       - "litellm_**"
     paths:
       - "litellm/deploy/terraform/litellm/aws/**"

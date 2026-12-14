@@ -7,8 +7,12 @@ set -u
 
 remote="${1:-origin}"
 zero=0000000000000000000000000000000000000000
-base=$(git ls-remote --symref "$remote" HEAD 2>/dev/null | sed -n 's#^ref: refs/heads/\(.*\)\tHEAD$#\1#p')
-base="${base:-main}"
+
+base=$(git ls-remote --symref "$remote" HEAD 2>/dev/null | sed -n 's|^ref: refs/heads/\(.*\)\tHEAD$|\1|p')
+if [ -z "$base" ]; then
+    echo "pre-push: could not resolve the default branch of $remote, refusing to push" >&2
+    exit 1
+fi
 
 if ! git fetch --quiet "$remote" "$base:refs/remotes/$remote/$base" 2>/dev/null; then
     echo "pre-push: could not fetch $remote/$base, refusing to push" >&2
