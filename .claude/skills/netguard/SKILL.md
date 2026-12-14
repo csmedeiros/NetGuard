@@ -27,6 +27,7 @@ flowchart TD
   ROUTE -->|testes, histórico, código morto, chave de dict| MAN[netguard-maintenance]
   ROUTE -->|planejar milestone, PoC, quebrar demanda grande| PLAN[netguard-milestone-plan]
   ROUTE -->|executar ou continuar milestone| AUTO[netguard-autopilot]
+  ROUTE -->|criar, escrever ou mover card, arrumar o board| BOARD[board-manager]
   ROUTE -->|criar ou alterar skill do NetGuard| SKL[netguard-skill-create]
   PLAN --> EXP
   AUTO --> EXP
@@ -59,6 +60,7 @@ flowchart TD
 | Testes de X, por que está assim, código morto, chave de dict | `netguard-maintenance` + `netguard-explore` | Somente leitura. Código morto só se as duas fontes vierem vazias |
 | Planejar um milestone, validar conceito com PoC, quebrar demanda grande em entregas | `netguard-milestone-plan` + `netguard-explore` | Só planeja e escreve cards. Não executa nem cria projeto |
 | Executar ou continuar um milestone planejado | `netguard-autopilot` + `netguard-explore` | Só sobre milestone com plano pronto. Nunca faz merge na `master` |
+| Criar, escrever ou mover card no Linear, arrumar o board | `board-manager` | Só mexe no Linear. Done só com merge confirmado |
 | Criar ou alterar uma skill do NetGuard | `netguard-skill-create` | Só escreve em `.claude/skills/` do repo NetGuard e registra a rota aqui |
 
 ## Disponibilidade
