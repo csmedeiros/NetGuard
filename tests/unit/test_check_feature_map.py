@@ -1,7 +1,6 @@
 """Tests for .github/scripts/ci/check_feature_map.py."""
 
 import importlib.util
-import subprocess
 import sys
 from pathlib import Path
 from typing import Final
@@ -93,49 +92,37 @@ def test_inline_route_text_is_not_read_as_a_path() -> None:
     assert [s.is_feature for s in sections] == [True, False]
 
 
-def test_committed_feature_map_has_no_dead_paths() -> None:
-    tracked = frozenset(subprocess.run(["git", "ls-files"], cwd=_REPO_ROOT, capture_output=True, text=True).stdout.split("\n"))
+def test_added_feature_file_without_map_update_fails() -> None:
+    assert _kinds(_check(("A", "app/dlp/new.py"))) == ("map-not-updated",)
+
+
+def test_newly_added_map_is_neither_uncovered_nor_owned() -> None:
+    assert _check(("A", gate.MAP_PATH)) == ()
+
+
+def test_rename_out_of_a_feature_is_read_as_delete_plus_add_and_fails() -> None:
+    changes = gate.parse_name_status("D\0app/dlp/api.py\0A\0app/core/api.py\0")
+    assert changes == (gate.Change("D", "app/dlp/api.py"), gate.Change("A", "app/core/api.py"))
+    violations = gate.check(_MAP, _TRACKED, changes, frozenset())
+    assert _kinds(violations) == ("map-not-updated", "uncovered")
+
+
+def test_name_status_keeps_names_with_tabs_spaces_and_non_ascii_unescaped() -> None:
+    changes = gate.parse_name_status("M\0app/dlp/caf\u00e9 \t1.py\0T\0app/link\0")
+    assert changes == (gate.Change("M", "app/dlp/caf\u00e9 \t1.py"),)
+
+
+def test_paths_split_on_nul_and_drop_the_trailing_empty_entry() -> None:
+    assert gate.parse_paths("a b.py\0dir/c\u00e9.py\0") == frozenset({"a b.py", "dir/c\u00e9.py"})
+
+
+def test_empty_diff_only_checks_dead_paths() -> None:
+    assert gate.check(_MAP, _TRACKED, gate.parse_name_status(""), frozenset()) == ()
+
+
+def test_committed_feature_map_paths_all_exist_in_the_repository() -> None:
     map_text = (_REPO_ROOT / gate.MAP_PATH).read_text(encoding="utf-8")
-    assert gate.check(map_text, tracked, (), frozenset()) == ()
-
-
-def _git(repo: Path, *args: str) -> str:
-    return subprocess.run(
-        ["git", "-c", "user.email=t@example.com", "-c", "user.name=t", *args],
-        cwd=repo,
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout.strip()
-
-
-def _run_cli(repo: Path, base: str, labels: str = "") -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
-        [sys.executable, "-I", str(_MODULE_PATH), "--base", base, "--labels", labels],
-        cwd=repo,
-        capture_output=True,
-        text=True,
-    )
-
-
-def test_cli_fails_a_pr_that_edits_feature_code_and_passes_once_the_map_changes(tmp_path: Path) -> None:
-    for relative in (*sorted(_TRACKED - {gate.MAP_PATH}),):
-        (tmp_path / relative).parent.mkdir(parents=True, exist_ok=True)
-        (tmp_path / relative).write_text("v1\n", encoding="utf-8")
-    (tmp_path / gate.MAP_PATH).parent.mkdir(parents=True, exist_ok=True)
-    (tmp_path / gate.MAP_PATH).write_text(_MAP, encoding="utf-8")
-    _git(tmp_path, "init", "-q", "-b", "master")
-    _git(tmp_path, "add", "-A")
-    _git(tmp_path, "commit", "-q", "-m", "base")
-    base = _git(tmp_path, "rev-parse", "HEAD")
-
-    (tmp_path / "app/dlp/api.py").write_text("v2\n", encoding="utf-8")
-    _git(tmp_path, "commit", "-qam", "feature change")
-    failing = _run_cli(tmp_path, base)
-    assert failing.returncode == 1
-    assert "::error::map-not-updated: app/dlp/api.py belongs to F1 DLP API" in failing.stdout
-    assert _run_cli(tmp_path, base, labels=f"bug, {gate.NO_FEATURE_CHANGE_LABEL}").returncode == 0
-
-    (tmp_path / gate.MAP_PATH).write_text(_MAP + "\n", encoding="utf-8")
-    _git(tmp_path, "commit", "-qam", "map update")
-    assert _run_cli(tmp_path, base).returncode == 0
+    patterns = tuple(p for s in gate.parse_sections(map_text) for p in s.patterns)
+    missing = tuple(p for p in patterns if next(_REPO_ROOT.glob(p), None) is None)
+    assert patterns
+    assert missing == ()

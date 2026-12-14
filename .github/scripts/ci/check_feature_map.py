@@ -102,37 +102,47 @@ def check(
     return (*dead, *stale, *uncovered)
 
 
+def parse_name_status(raw: str) -> tuple[Change, ...]:
+    tokens: Final = raw.split("\0")
+    return tuple(
+        Change(status=_STATUS[status], path=path)
+        for status, path in zip(tokens[0::2], tokens[1::2])
+        if status in _STATUS
+    )
+
+
+def parse_paths(raw: str) -> frozenset[str]:
+    return frozenset(path for path in raw.split("\0") if path)
+
+
 def _git(*args: str) -> str:
     return subprocess.run(("git", *args), capture_output=True, text=True, check=True).stdout
 
 
-def _changes(base: str) -> tuple[Change, ...]:
-    lines: Final = _git("diff", "--name-status", "--no-renames", f"{base}...HEAD").splitlines()
-    return tuple(Change(status=_STATUS[line[0]], path=line.split("\t", 1)[1]) for line in lines if line[:1] in _STATUS)
-
-
 def main() -> int:
     parser: Final = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--base", required=True, help="base commit of the pull request")
+    parser.add_argument(
+        "--base", required=True, help="base commit, in CI the first parent of the pull request merge commit"
+    )
     parser.add_argument("--labels", default="", help="comma separated pull request labels")
     args: Final = parser.parse_args()
     with open(MAP_PATH, encoding="utf-8") as handle:
         map_text: Final = handle.read()
     violations: Final = check(
         map_text,
-        frozenset(_git("ls-files").splitlines()),
-        _changes(args.base),
+        parse_paths(_git("ls-files", "-z")),
+        parse_name_status(_git("diff", "-z", "--name-status", "--no-renames", f"{args.base}...HEAD")),
         frozenset(label.strip() for label in args.labels.split(",") if label.strip()),
     )
     for violation in violations:
-        print(f"::error::{violation.kind}: {violation.message}")
+        sys.stdout.write(f"::error::{violation.kind}: {violation.message}\n")
     if violations:
-        print(
+        sys.stdout.write(
             f"Bug fixes and refactors that keep every feature as described can use the {NO_FEATURE_CHANGE_LABEL} "
-            f"label. Upstream syncs use the {UPSTREAM_SYNC_LABEL} label."
+            f"label. Upstream syncs use the {UPSTREAM_SYNC_LABEL} label.\n"
         )
         return 1
-    print(f"{MAP_PATH} is consistent with this pull request.")
+    sys.stdout.write(f"{MAP_PATH} is consistent with this pull request.\n")
     return 0
 
 
