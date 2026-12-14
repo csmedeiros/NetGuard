@@ -1,6 +1,6 @@
 ---
 name: netguard
-description: Roteia pedidos de trabalho no NetGuard (/root/NetGuard) para as skills netguard-* de exploração de codebase, de milestone e de criação de skills. Infere a rota pelo pedido e pelo contexto, pergunta só o que falta para decidir, carrega a skill escolhida sem copiar o procedimento dela e reporta capacidades indisponíveis sem fingir executá-las. Use no início de qualquer tarefa neste repositório, inclusive qualquer pergunta sobre o código.
+description: Roteia pedidos de trabalho no NetGuard (/root/NetGuard) para as skills netguard-* de exploração de codebase, de milestone, de criação de skills e de princípios de engenharia. Infere a rota pelo pedido e pelo contexto, pergunta só o que falta para decidir, carrega a skill escolhida sem copiar o procedimento dela e reporta capacidades indisponíveis sem fingir executá-las. Use no início de qualquer tarefa neste repositório, inclusive qualquer pergunta sobre o código.
 ---
 
 # NetGuard — roteador
@@ -29,6 +29,8 @@ flowchart TD
   ROUTE -->|executar ou continuar milestone| AUTO[netguard-autopilot]
   ROUTE -->|criar, escrever ou mover card, arrumar o board| BOARD[board-manager]
   ROUTE -->|criar ou alterar skill do NetGuard| SKL[netguard-skill-create]
+  ROUTE -->|princípios para planejar, implementar ou revisar| FND[netguard-foundation]
+  FND --> EXP
   PLAN --> EXP
   AUTO --> EXP
   UI --> EXP
@@ -63,6 +65,7 @@ flowchart TD
 | Executar ou continuar um milestone planejado | `netguard-autopilot` + `netguard-explore` | Só sobre milestone com plano pronto. Nunca faz merge na `master` |
 | Criar, escrever ou mover card no Linear, arrumar o board | `board-manager` | Só mexe no Linear. Done só com merge confirmado |
 | Criar ou alterar uma skill do NetGuard | `netguard-skill-create` | Só escreve em `.claude/skills/` do repo NetGuard e registra a rota aqui |
+| Que princípios do NetGuard valem para esta mudança (upstream, DLP, isolamento, rotas, feature map, testes) | `netguard-foundation` + `netguard-explore` | Só orienta. Escolher princípios não autoriza mudar código |
 
 ## Disponibilidade
 
@@ -80,4 +83,5 @@ A tabela acima é o único índice de capacidades do roteador. Confirme que a sk
 - "Quero entregar o rate limit por team em duas etapas" -> `netguard-milestone-plan`.
 - "Toca o M1" ou "continua o milestone" -> `netguard-autopilot`.
 - "Cria uma skill para medir performance" -> `netguard-skill-create`.
+- "O que preciso cuidar ao mexer no content filter?" -> `netguard-foundation`.
 - "Corrija esse bug" -> sem rota de entrega neste roteador. Explore com a rota adequada e reporte que a correção fica fora dele.
