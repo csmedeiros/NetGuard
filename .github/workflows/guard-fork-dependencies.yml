@@ -3,7 +3,7 @@ name: Guard fork dependency changes
 on:
   pull_request:
     branches:
-      - main
+      - master
       - "litellm_**"
     paths:
       - "uv.lock"
