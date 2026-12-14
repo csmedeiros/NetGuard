@@ -187,9 +187,12 @@ Cada feature lista os caminhos que são dela (`Próprios`) e os arquivos do Lite
 
 ## F7 Processo de entrega
 
-- **O quê:** branch com o nome do card do Linear, hook `pre-push` que exige a branch padrão, limite de entradas na raiz, e seleção de testes afetados no CI.
+- **O quê:** branch com o nome do card do Linear, hook `pre-push` que exige a branch padrão, limite de entradas na raiz, seleção de testes afetados no CI, e o check `feature-map`, que recusa PR que muda código de uma feature sem atualizar este mapa.
 - **Próprios:**
   - `.github/workflows/linear-branch-name.yml`
+  - `.github/workflows/feature-map.yml`
+  - `.github/scripts/ci/check_feature_map.py`
+  - `tests/unit/test_check_feature_map.py`
   - `litellm/scripts/githooks/pre-push`
   - `.github/scripts/ci/select_affected_tests.py`
   - `tests/unit/test_select_affected_tests.py`
