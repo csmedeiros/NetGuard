@@ -10,7 +10,7 @@ Em toda rota criada, renomeada ou removida.
 
 ## Por que
 
-Faltar um desses lugares quebra o CI (`test-linting` compara o snapshot) ou deixa a rota fora do controle de acesso. No upstream, o teste `test_every_mounted_dataplane_route_declares_its_route_category` falha para rota sem categoria.
+Faltar um desses lugares quebra o CI (`test-linting` compara o snapshot) ou deixa a rota fora do controle de acesso. No upstream, o teste `test_every_mounted_dataplane_route_declares_its_route_category`, em `tests/unit/proxy/control_plane/proxy/test_allowlist.py`, falha para rota sem categoria (visto em `BerriAI/litellm` `main` em 2026-12-13, ainda fora do NetGuard).
 
 ## Como verificar
 

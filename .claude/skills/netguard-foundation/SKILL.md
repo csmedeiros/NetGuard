@@ -30,14 +30,16 @@ O `AGENTS.md` da raiz, herdado do LiteLLM, continua valendo inteiro (tipagem, im
 
 ## Princípios por slice do netguard-pr-review
 
+O `netguard-pr-review` chega no card CM-102 e lê esta tabela. Até lá, ela serve para uma revisão manual por slice.
+
 | Slice | Lê por inteiro | Confere pelo índice |
 |---|---|---|
 | auth e isolamento | Isolamento por team, Contrato de rotas | Testes que provam comportamento |
 | DLP e guardrails | Privacidade da DLP | Isolamento por team, Testes que provam comportamento |
 | dados | Regras de migração do `AGENTS.md` | Privacidade da DLP, Compatibilidade com o upstream |
 | compatibilidade com o upstream | Compatibilidade com o upstream, Feature map | Contrato de rotas |
-| UI do dashboard | Regras de UI do `AGENTS.md` | Isolamento por team |
-| CI e ferramentas | Regras de CI do `AGENTS.md` | Feature map |
+| UI do dashboard | `litellm/ui/litellm-dashboard/AGENTS.md` | Isolamento por team |
+| CI e ferramentas | `.github/AGENTS.md` e a seção de supply chain do `AGENTS.md` da raiz | Feature map |
 | qualidade de testes | Testes que provam comportamento | os demais |
 
 "Confere pelo índice" quer dizer: o revisor guarda a linha de resumo acima e só abre a referência quando o código parece quebrar o princípio.

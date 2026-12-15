@@ -21,4 +21,4 @@ Cada linha mudada num arquivo do upstream é um conflito possível no próximo s
 
 ## Exemplo
 
-Caso real (PR #28): `_get_user_team_ids` virou `get_user_team_ids` em `guardrail_endpoints.py`, o que mudou 5 chamadores e 10 alvos de patch nos testes. A ligação mínima seria importar `_get_user_team_ids` dentro de `dlp_events_endpoints.py` e deixar o upstream intacto.
+Caso real (PR #28): `_get_user_team_ids` virou `get_user_team_ids` em `guardrail_endpoints.py`, o que mudou 5 chamadores e 10 alvos de patch nos testes. A ligação mínima teria sido importar `_get_user_team_ids` dentro de `dlp_events_endpoints.py` e deixar o upstream intacto. O rename já está na `master`, então hoje o nome é `get_user_team_ids`, e desfazer isso é decisão de um card próprio.
