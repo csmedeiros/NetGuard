@@ -173,7 +173,7 @@ Cada feature lista os caminhos que são dela (`Próprios`) e os arquivos do Lite
 
 ## F6 Codegraph e regras de agente
 
-- **O quê:** índice de código Python e TypeScript servido por MCP, hooks que exigem o codegraph antes de busca textual e aprovação humana para escrever skills, e as skills `netguard-*`.
+- **O quê:** índice de código Python e TypeScript servido por MCP, hooks que exigem o codegraph antes de busca textual e aprovação humana para escrever skills, e as skills `netguard-*`, entre elas o `netguard-foundation` com os princípios de engenharia do NetGuard.
 - **Próprios:**
   - `.github/codegraph/**`
   - `.claude/**`
