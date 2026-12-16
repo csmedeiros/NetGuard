@@ -173,6 +173,8 @@ describe("decisionTestChip", () => {
     expect(decisionTestChip(result, draft({ action: "block", threshold: 0.5 }))).toBe("block");
     expect(decisionTestChip(result, draft({ action: "log", threshold: 0.5 }))).toBe("logged");
     expect(decisionTestChip(result, draft({ action: "block", threshold: 0.9 }))).toBe("pass");
+    expect(decisionTestChip(result, draft({ action: "route", threshold: 0.5 }))).toBe("routed");
+    expect(decisionTestChip(result, draft({ action: "route", threshold: 0.9 }))).toBe("pass");
   });
 
   it("blocks an unanswered block question, as the saved fail-closed guardrail does", () => {

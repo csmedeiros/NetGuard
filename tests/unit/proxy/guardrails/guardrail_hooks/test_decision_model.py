@@ -14,6 +14,7 @@ from fastapi import HTTPException
 
 import litellm
 from litellm import Router
+from litellm.exceptions import SensitiveDataRouteException
 from litellm.integrations.custom_logger import CustomLogger
 from litellm.proxy.guardrails.guardrail_hooks.decision_model import (
     DecisionModelGuardrail,
@@ -477,6 +478,92 @@ async def test_log_action_flags_without_blocking():
     logged: Final = request_data["metadata"]["standard_logging_guardrail_information"]
     assert logged[0]["guardrail_status"] == "guardrail_flagged"
     assert logged[0]["guardrail_response"]["checks"][0]["flagged"] is True
+
+
+ROUTE_CHECK: Final = PROMPT_INJECTION_CHECK.model_copy(update={"action": "route"})
+
+
+def _routing_guardrail(router: MagicMock, checks: tuple[DecisionModelCheck, ...]) -> DecisionModelGuardrail:
+    return DecisionModelGuardrail(
+        guardrail_name="test_decision_model",
+        decision_model="jev-latest",
+        checks=checks,
+        sensitive_data_route_to_model="on-prem-model",
+        router_provider=lambda: router,
+    )
+
+
+@pytest.mark.asyncio
+async def test_flagged_route_check_reroutes_to_the_sensitive_model():
+    router: Final = _decision_router(probability=0.95)
+    guardrail: Final = _routing_guardrail(router, (ROUTE_CHECK,))
+
+    with pytest.raises(SensitiveDataRouteException) as routed:
+        await guardrail.apply_guardrail({"texts": ["my card is 4111"]}, _request_data(), "request")
+
+    assert routed.value.route_to_model == "on-prem-model"
+    assert routed.value.guardrail_name == "test_decision_model"
+    assert routed.value.detection_info == {"matched_rules": ["prompt_injection"]}
+
+
+@pytest.mark.asyncio
+async def test_route_check_below_threshold_keeps_the_requested_model():
+    router: Final = _decision_router(probability=0.1)
+    guardrail: Final = _routing_guardrail(router, (ROUTE_CHECK,))
+    inputs: Final[GenericGuardrailAPIInputs] = {"texts": ["hello"]}
+
+    assert await guardrail.apply_guardrail(inputs, _request_data(), "request") is inputs
+
+
+@pytest.mark.asyncio
+async def test_flagged_block_check_wins_over_a_flagged_route_check():
+    router: Final = _decision_router(probability=0.95)
+    block_check: Final = PROMPT_INJECTION_CHECK
+    route_check: Final = CUSTOM_CHECK.model_copy(update={"action": "route"})
+    router.adecisions = AsyncMock(
+        return_value=OpenAIDecisionResponse(
+            model="jev-latest",
+            answers=(
+                OpenAIPredicateAnswer(name="prompt_injection", probability=0.95),
+                OpenAIPredicateAnswer(name="invoice_policy", probability=0.95),
+            ),
+            usage=OpenAIDecisionUsage(input_tokens=10, output_tokens=1, total_tokens=11),
+        )
+    )
+    guardrail: Final = _routing_guardrail(router, (block_check, route_check))
+
+    with pytest.raises(HTTPException) as blocked:
+        await guardrail.apply_guardrail({"texts": ["unsafe"]}, _request_data(), "request")
+    assert blocked.value.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_flagged_route_check_on_a_response_is_recorded_not_rerouted():
+    router: Final = _decision_router(probability=0.95)
+    guardrail: Final = _routing_guardrail(router, (ROUTE_CHECK,))
+    inputs: Final[GenericGuardrailAPIInputs] = {"texts": ["model output"]}
+    request_data: Final = _request_data()
+
+    assert await guardrail.apply_guardrail(inputs, request_data, "response") is inputs
+    logged: Final = request_data["metadata"]["standard_logging_guardrail_information"]
+    assert logged[0]["guardrail_response"]["checks"][0]["flagged"] is True
+
+
+def test_route_check_without_a_sensitive_model_is_rejected():
+    with pytest.raises(ValueError, match="sensitive_data_route_to_model"):
+        DecisionModelGuardrail(guardrail_name="g", decision_model="jev-latest", checks=(ROUTE_CHECK,))
+
+
+@patch("litellm.logging_callback_manager")
+def test_initialize_wires_the_sensitive_model_from_litellm_params(mock_mgr):
+    litellm_params: Final = _litellm_params(
+        checks=[{"name": "pii", "instructions": "Does the text contain PII?", "action": "route"}],
+        sensitive_data_route_to_model="on-prem-model",
+    )
+    instance: Final = initialize_guardrail(litellm_params, _guardrail(litellm_params))
+
+    assert instance.sensitive_data_route_to_model == "on-prem-model"
+    assert instance.checks[0].action == "route"
 
 
 @pytest.mark.asyncio

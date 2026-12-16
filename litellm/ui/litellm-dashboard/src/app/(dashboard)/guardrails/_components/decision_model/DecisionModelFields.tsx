@@ -24,7 +24,12 @@ import { Logo } from "@/components/molecules/logo/Logo";
 import { getProviderLogoAndName } from "@/components/provider_info_helpers";
 import { uiHref } from "@/utils/uiHref";
 import { asText, GuardrailField, labelWithHint, requiredRule, type GuardrailFormControl } from "../GuardrailFormField";
-import { duplicateDecisionCheckNames, type DecisionModelCheckDraft } from "./buildDecisionModelParams";
+import {
+  duplicateDecisionCheckNames,
+  hasRouteCheck,
+  type DecisionCheckAction,
+  type DecisionModelCheckDraft,
+} from "./buildDecisionModelParams";
 import DecisionTestSection from "./DecisionTestSection";
 import { newDecisionCheckDraft, type DecisionModelOption } from "./decisionModelQuestion";
 
@@ -33,14 +38,16 @@ export interface DecisionModelFieldsProps {
   providerFilter: string | null;
   onModelChange: () => void;
   decisionModels: DecisionModelOption[];
+  routeModels: string[];
   checks: DecisionModelCheckDraft[];
   onChecksChange: (checks: DecisionModelCheckDraft[]) => void;
   control: GuardrailFormControl;
 }
 
-const ACTION_ITEMS: { labelKey: ParseKeys; value: "block" | "log" }[] = [
+const ACTION_ITEMS: { labelKey: ParseKeys; value: DecisionCheckAction }[] = [
   { labelKey: "guardrails.decisionModel.actionOptions.block", value: "block" },
   { labelKey: "guardrails.decisionModel.actionOptions.log", value: "log" },
+  { labelKey: "guardrails.decisionModel.actionOptions.route", value: "route" },
 ];
 
 const ProviderLogo: React.FC<{ provider: string }> = ({ provider }) => (
@@ -96,6 +103,7 @@ const DecisionModelFields: React.FC<DecisionModelFieldsProps> = ({
   providerFilter,
   onModelChange,
   decisionModels,
+  routeModels,
   checks,
   onChecksChange,
   control,
@@ -213,7 +221,7 @@ const DecisionModelFields: React.FC<DecisionModelFieldsProps> = ({
                 />
               </div>
               <div className="flex items-end gap-6">
-                <div className="w-32">
+                <div className="w-44">
                   <span className="mb-1 block text-xs font-medium text-muted-foreground">
                     {t("guardrails.decisionModel.question.actionLabel")}
                   </span>
@@ -221,7 +229,7 @@ const DecisionModelFields: React.FC<DecisionModelFieldsProps> = ({
                     items={actionItems}
                     value={check.action}
                     onValueChange={(next: string | null) =>
-                      next && updateCheck(check.id, { action: next as "block" | "log" })
+                      next && updateCheck(check.id, { action: next as DecisionCheckAction })
                     }
                   >
                     <SelectTrigger
@@ -262,6 +270,44 @@ const DecisionModelFields: React.FC<DecisionModelFieldsProps> = ({
           </Button>
         </div>
       </Field>
+
+      {hasRouteCheck(checks) && (
+        <GuardrailField
+          control={control}
+          name="sensitive_data_route_to_model"
+          label={labelWithHint(
+            t("guardrails.decisionModel.routeModel.label"),
+            t("guardrails.decisionModel.routeModel.hint"),
+          )}
+          rules={requiredRule(t("guardrails.decisionModel.problems.noRouteModel"))}
+        >
+          {({ id, value, onChange, "aria-invalid": ariaInvalid, "aria-describedby": ariaDescribedBy }) => (
+            <Combobox
+              items={routeModels}
+              value={asText(value) || null}
+              onValueChange={(next: string | null) => onChange(next)}
+            >
+              <ComboboxInput
+                id={id}
+                aria-invalid={ariaInvalid}
+                aria-describedby={ariaDescribedBy}
+                placeholder={t("guardrails.decisionModel.routeModel.placeholder")}
+                className="w-full"
+              />
+              <ComboboxContent>
+                <ComboboxEmpty>{t("guardrails.decisionModel.model.empty")}</ComboboxEmpty>
+                <ComboboxList>
+                  {(model: string) => (
+                    <ComboboxItem key={model} value={model} title={model}>
+                      {model}
+                    </ComboboxItem>
+                  )}
+                </ComboboxList>
+              </ComboboxContent>
+            </Combobox>
+          )}
+        </GuardrailField>
+      )}
 
       <DecisionTestSection accessToken={accessToken} model={selectedModel} checks={checks} />
     </div>

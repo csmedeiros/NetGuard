@@ -13128,10 +13128,11 @@
       }
     },
     "decisionModel": {
-      "intro": "The <strong>Decision Model</strong> answers yes/no questions about each request (pre_call, during_call) or response (post_call). A question whose probability reaches its threshold blocks the call, or is recorded when set to Log only.",
+      "intro": "The <strong>Decision Model</strong> answers yes/no questions about each request (pre_call, during_call) or response (post_call). A question whose probability reaches its threshold blocks the call, sends the request to a sensitive model when set to Route, or is recorded when set to Log only.",
       "actionOptions": {
         "block": "Block",
-        "log": "Log only"
+        "log": "Log only",
+        "route": "Route to sensitive model"
       },
       "noModels": {
         "ariaLabel": "No decision models",
@@ -13150,7 +13151,7 @@
       },
       "questions": {
         "label": "Questions",
-        "description": "Yes/no questions the decision model answers about the text. Block stops the call once a score reaches the threshold, and Log only records it.",
+        "description": "Yes/no questions the decision model answers about the text. Block stops the call once a score reaches the threshold, Route sends the request to the sensitive model instead, and Log only records it.",
         "add": "Add question"
       },
       "question": {
@@ -13170,7 +13171,8 @@
       "problems": {
         "noQuestions": "Add at least one question",
         "incompleteQuestion": "Give every question a name and a question, or remove it",
-        "duplicateNames": "Each question needs a different name"
+        "duplicateNames": "Each question needs a different name",
+        "noRouteModel": "Select the sensitive model that Route questions send requests to"
       },
       "test": {
         "label": "Test",
@@ -13194,8 +13196,14 @@
           "block": "Block",
           "logged": "Pass · logged",
           "pass": "Pass",
-          "noAnswer": "No answer"
+          "noAnswer": "No answer",
+          "routed": "Route · sensitive model"
         }
+      },
+      "routeModel": {
+        "label": "Sensitive model",
+        "hint": "The model that answers a request when a Route question reaches its threshold, such as an on-premise deployment. A response that is already generated is only recorded.",
+        "placeholder": "Select the sensitive model"
       }
     },
     "llmJudge": {
@@ -13349,7 +13357,8 @@
           "check": "Check",
           "action": "Action",
           "threshold": "Threshold"
-        }
+        },
+        "routeModel": "Sensitive model"
       }
     },
     "modeDisplay": {

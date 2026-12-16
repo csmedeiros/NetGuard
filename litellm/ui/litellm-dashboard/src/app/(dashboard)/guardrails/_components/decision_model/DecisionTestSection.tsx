@@ -145,6 +145,7 @@ const DecisionTestSection: React.FC<DecisionTestSectionProps> = ({ accessToken, 
                         let label = "";
                         if (chip === "block") label = t("guardrails.decisionModel.test.chip.block");
                         else if (chip === "logged") label = t("guardrails.decisionModel.test.chip.logged");
+                        else if (chip === "routed") label = t("guardrails.decisionModel.test.chip.routed");
                         else if (chip === "pass") label = t("guardrails.decisionModel.test.chip.pass");
                         return (
                           <StatusBadge
