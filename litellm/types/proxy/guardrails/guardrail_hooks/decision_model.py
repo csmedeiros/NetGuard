@@ -14,7 +14,7 @@ class DecisionModelCheck(LiteLLMBaseModel):
     name: str = Field(min_length=1)
     instructions: str = Field(min_length=1)
     threshold: float = Field(default=0.7, ge=0.0, le=1.0)
-    action: Literal["block", "log"] = "block"
+    action: Literal["block", "log", "route"] = "block"
 
     @field_validator("instructions")
     @classmethod
@@ -35,8 +35,13 @@ class DecisionModelGuardrailConfigModel(GuardrailConfigModel[BaseModel]):
         max_length=MAX_DECISION_QUESTIONS,
         description=(
             "Predicates the decision model answers about each request or response. A check flagged at or "
-            "above its threshold blocks (action 'block') or is recorded (action 'log')."
+            "above its threshold blocks (action 'block'), is recorded (action 'log'), or reroutes the request to "
+            "sensitive_data_route_to_model (action 'route')."
         ),
+    )
+    sensitive_data_route_to_model: str | None = Field(
+        default=None,
+        description="Model that serves a request when a 'route' check flags it. Required when any check uses 'route'",
     )
     max_input_chars: int = Field(
         default=24000,

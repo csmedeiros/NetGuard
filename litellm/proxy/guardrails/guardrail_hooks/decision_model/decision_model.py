@@ -1,5 +1,6 @@
 """Decision-model guardrail: a decisions-API model (e.g. Jev) scores the request or
-response against predicate checks and blocks when any check crosses its threshold."""
+response against predicate checks and blocks, logs, or reroutes to a sensitive model
+when a check crosses its threshold."""
 
 from __future__ import annotations
 
@@ -50,12 +51,14 @@ class _CheckVerdict(TypedDict):
     name: ReadOnly[str]
     probability: ReadOnly[float | None]
     threshold: ReadOnly[float]
-    action: ReadOnly[Literal["block", "log"]]
+    action: ReadOnly[Literal["block", "log", "route"]]
     flagged: ReadOnly[bool]
     reason: ReadOnly[str | None]
 
 
-def _resolve_checks(checks: tuple[DecisionModelCheck, ...]) -> tuple[DecisionModelCheck, ...]:
+def _resolve_checks(
+    checks: tuple[DecisionModelCheck, ...], route_to_model: str | None
+) -> tuple[DecisionModelCheck, ...]:
     """Enforce the check invariants (non-empty list, unique names, bounded count)
     that decide what a run sends, wherever the guardrail is built."""
     if not checks:
@@ -67,6 +70,8 @@ def _resolve_checks(checks: tuple[DecisionModelCheck, ...]) -> tuple[DecisionMod
     names: Final = [check.name for check in checks]
     if len(set(names)) != len(names):
         raise ValueError("decision_model guardrail check names must be unique")
+    if route_to_model is None and any(check.action == "route" for check in checks):
+        raise ValueError("decision_model guardrail requires sensitive_data_route_to_model when a check uses 'route'")
     return checks
 
 
@@ -107,7 +112,9 @@ def _chunk_text(text: str, max_chars: int) -> tuple[str, ...]:
 
 
 class DecisionModelGuardrail(CustomGuardrail):
-    """Runs predicate checks on request/response text via the Decisions API and blocks on flagged checks."""
+    """Runs predicate checks on request/response text via the Decisions API and blocks, logs, or reroutes
+    to sensitive_data_route_to_model on flagged checks. A response cannot be rerouted, so a flagged route
+    check on a response is only recorded."""
 
     records_own_guardrail_information: ClassVar[bool] = True
 
@@ -116,6 +123,7 @@ class DecisionModelGuardrail(CustomGuardrail):
         guardrail_name: str,
         decision_model: str,
         checks: Sequence[DecisionModelCheck],
+        sensitive_data_route_to_model: str | None = None,
         event_hook: GuardrailEventHooks | tuple[GuardrailEventHooks, ...] | Mode | None = None,
         default_on: bool = False,
         unreachable_fallback: Literal["fail_closed", "fail_open"] = "fail_closed",
@@ -134,9 +142,11 @@ class DecisionModelGuardrail(CustomGuardrail):
             if isinstance(event_hook, tuple)
             else (event_hook or GuardrailEventHooks.pre_call),
             default_on=default_on,
+            on_sensitive_data="route" if sensitive_data_route_to_model else None,
+            sensitive_data_route_to_model=sensitive_data_route_to_model,
         )
         self.decision_model = decision_model
-        self.checks = _resolve_checks(tuple(checks))
+        self.checks = _resolve_checks(tuple(checks), sensitive_data_route_to_model)
         self.unreachable_fallback = unreachable_fallback
         self.max_input_chars = max_input_chars
         self._router_provider = router_provider or default_router_provider
@@ -345,7 +355,10 @@ class DecisionModelGuardrail(CustomGuardrail):
             self._handle_call_failure(errors[0])
             return inputs
 
-        status: Final = "guardrail_intervened" if intervened else ("guardrail_flagged" if flagged else "success")
+        routed: Final = tuple(v["name"] for v in flagged if v["action"] == "route") if input_type == "request" else ()
+        status: Final = (
+            "guardrail_intervened" if intervened or routed else ("guardrail_flagged" if flagged else "success")
+        )
         self._log(request_data, verdicts, status, start_time)
         if intervened:
             raise HTTPException(
@@ -356,6 +369,8 @@ class DecisionModelGuardrail(CustomGuardrail):
                     "flagged_checks": [v["name"] for v in flagged if v["action"] == "block"],
                 },
             )
+        if routed:
+            self.handle_sensitive_data_detection(request_data, {"matched_rules": list(routed)})
         return inputs
 
 

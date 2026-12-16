@@ -820,6 +820,7 @@ const AddGuardrailForm: React.FC<AddGuardrailFormProps> = ({ visible, onClose, a
               providerFilter={decisionProvider}
               onModelChange={revalidateDecisionModel}
               decisionModels={decisionModels}
+              routeModels={availableModels}
               checks={decisionChecks}
               onChecksChange={setDecisionChecks}
               control={form.control}

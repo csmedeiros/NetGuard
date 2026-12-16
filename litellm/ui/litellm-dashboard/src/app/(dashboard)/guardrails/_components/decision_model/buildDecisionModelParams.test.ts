@@ -16,6 +16,25 @@ const draft = (overrides: Partial<DecisionModelCheckDraft>): DecisionModelCheckD
 });
 
 describe("buildDecisionModelParams", () => {
+  it("sends the sensitive model when a question routes", () => {
+    const params = buildDecisionModelParams("jev-latest", [draft({ action: "route" })], " on-prem-model ");
+
+    expect(params.sensitive_data_route_to_model).toBe("on-prem-model");
+    expect(params.checks[0].action).toBe("route");
+  });
+
+  it("leaves the sensitive model out when no question routes", () => {
+    const params = buildDecisionModelParams("jev-latest", [draft({ action: "block" })], "on-prem-model");
+
+    expect(params).not.toHaveProperty("sensitive_data_route_to_model");
+  });
+
+  it("asks for a sensitive model only when a question routes", () => {
+    expect(decisionChecksProblem([draft({ action: "route" })])).toMatch(/sensitive model/);
+    expect(decisionChecksProblem([draft({ action: "route" })], undefined, "on-prem-model")).toBeNull();
+    expect(decisionChecksProblem([draft({ action: "log" })])).toBeNull();
+  });
+
   it("sends the decision model and every question with its instructions", () => {
     const jailbreak: Partial<DecisionModelCheckDraft> = {
       id: "2",

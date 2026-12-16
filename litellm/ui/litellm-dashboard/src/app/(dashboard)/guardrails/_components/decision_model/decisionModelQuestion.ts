@@ -114,19 +114,21 @@ export function parseDecisionTestResponse(body: unknown, questionNames: readonly
   return results;
 }
 
-export type DecisionTestChip = "block" | "pass" | "logged" | "no_answer";
+export type DecisionTestChip = "block" | "pass" | "logged" | "routed" | "no_answer";
 
 export const DECISION_TEST_CHIP_TONE: Readonly<Record<DecisionTestChip, StatusTone>> = {
   block: "error",
   pass: "success",
   logged: "warning",
+  routed: "info",
   no_answer: "neutral",
 };
 
 export function decisionTestChip(result: DecisionTestResult, check: DecisionModelCheckDraft): DecisionTestChip {
   if (result.kind !== "probability") return check.action === "block" ? "block" : "no_answer";
-  if (result.probability >= check.threshold) return check.action === "block" ? "block" : "logged";
-  return "pass";
+  if (result.probability < check.threshold) return "pass";
+  if (check.action === "block") return "block";
+  return check.action === "route" ? "routed" : "logged";
 }
 
 export interface VisibleTestResult {
@@ -134,8 +136,10 @@ export interface VisibleTestResult {
   result: DecisionTestResult;
 }
 
-export function decisionTestOverall(visible: readonly VisibleTestResult[]): "block" | "pass" {
-  return visible.some(({ check, result }) => decisionTestChip(result, check) === "block") ? "block" : "pass";
+export function decisionTestOverall(visible: readonly VisibleTestResult[]): "block" | "routed" | "pass" {
+  const chips = visible.map(({ check, result }) => decisionTestChip(result, check));
+  if (chips.includes("block")) return "block";
+  return chips.includes("routed") ? "routed" : "pass";
 }
 
 export function visibleTestResults(
