@@ -200,3 +200,23 @@ reason = "orjson has no patched release and is only in the ci dependency group. 
 id = "GHSA-x24x-6cph-g679"
 ignoreUntil = 2026-12-15
 reason = "orjson has no patched release and is only in the ci dependency group. langgraph-sdk 0.4.16 and langsmith 0.16.11 switch to meteorjson. Both were published 2026-12-10 and clear uv's 3-day window on 2026-12-13 for Python 3.11+. Python 3.10 still has no compatible release that removes orjson. Recheck both resolutions before this exception expires."
+
+[[IgnoredVulns]]
+id = "PYSEC-2026-4403"
+ignoreUntil = 2027-02-01
+reason = "orjson 3.13.0 is the latest release and no fixed version exists. It is only pulled in transitively by langgraph-sdk and langsmith, and litellm itself parses JSON with meteorjson, never orjson. Remove once orjson ships a fix"
+
+[[IgnoredVulns]]
+id = "PYSEC-2026-4404"
+ignoreUntil = 2027-02-01
+reason = "orjson 3.13.0 is the latest release and no fixed version exists. It is only pulled in transitively by langgraph-sdk and langsmith, and litellm itself parses JSON with meteorjson, never orjson. Remove once orjson ships a fix"
+
+[[IgnoredVulns]]
+id = "PYSEC-2026-4405"
+ignoreUntil = 2027-02-01
+reason = "orjson 3.13.0 is the latest release and no fixed version exists. It is only pulled in transitively by langgraph-sdk and langsmith, and litellm itself parses JSON with meteorjson, never orjson. Remove once orjson ships a fix"
+
+[[IgnoredVulns]]
+id = "PYSEC-2026-4406"
+ignoreUntil = 2027-02-01
+reason = "orjson 3.13.0 is the latest release and no fixed version exists. It is only pulled in transitively by langgraph-sdk and langsmith, and litellm itself parses JSON with meteorjson, never orjson. Remove once orjson ships a fix"
