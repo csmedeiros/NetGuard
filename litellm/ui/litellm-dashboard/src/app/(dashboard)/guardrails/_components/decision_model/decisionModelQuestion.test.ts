@@ -216,6 +216,26 @@ describe("decisionTestOverall", () => {
     expect(decisionTestOverall(visibleTestResults(run, raised, "jev-latest"))).toBe("pass");
   });
 
+  it("is routed when a route result reaches its threshold and nothing blocks", () => {
+    const checks = [
+      draft({ name: "patient_data", action: "route", threshold: 0.5 }),
+      draft({ name: "jailbreak", threshold: 0.9 }),
+    ];
+    const run = scores(
+      {
+        patient_data: { kind: "probability", probability: 0.8 },
+        jailbreak: { kind: "probability", probability: 0.95 },
+      },
+      checks,
+    );
+    const lenient = checks.map((check) => (check.name === "jailbreak" ? { ...check, threshold: 0.99 } : check));
+    const quiet = lenient.map((check) => (check.name === "patient_data" ? { ...check, threshold: 0.9 } : check));
+
+    expect(decisionTestOverall(visibleTestResults(run, checks, "jev-latest"))).toBe("block");
+    expect(decisionTestOverall(visibleTestResults(run, lenient, "jev-latest"))).toBe("routed");
+    expect(decisionTestOverall(visibleTestResults(run, quiet, "jev-latest"))).toBe("pass");
+  });
+
   it("is block when a block question got no answer", () => {
     const checks = [draft({ name: "jailbreak" })];
     const run = scores({ jailbreak: { kind: "missing" } }, checks);

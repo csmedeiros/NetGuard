@@ -221,7 +221,7 @@ const DecisionModelFields: React.FC<DecisionModelFieldsProps> = ({
                 />
               </div>
               <div className="flex items-end gap-6">
-                <div className="w-44">
+                <div className="w-56">
                   <span className="mb-1 block text-xs font-medium text-muted-foreground">
                     {t("guardrails.decisionModel.question.actionLabel")}
                   </span>

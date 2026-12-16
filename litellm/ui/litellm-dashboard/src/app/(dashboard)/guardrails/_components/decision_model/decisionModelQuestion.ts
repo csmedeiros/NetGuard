@@ -136,8 +136,10 @@ export interface VisibleTestResult {
   result: DecisionTestResult;
 }
 
-export function decisionTestOverall(visible: readonly VisibleTestResult[]): "block" | "pass" {
-  return visible.some(({ check, result }) => decisionTestChip(result, check) === "block") ? "block" : "pass";
+export function decisionTestOverall(visible: readonly VisibleTestResult[]): "block" | "routed" | "pass" {
+  const chips = visible.map(({ check, result }) => decisionTestChip(result, check));
+  if (chips.includes("block")) return "block";
+  return chips.includes("routed") ? "routed" : "pass";
 }
 
 export function visibleTestResults(
