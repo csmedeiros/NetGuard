@@ -3,7 +3,7 @@ name: CodSpeed Benchmarks
 on:
   push:
     branches:
-      - main
+      - master
     paths:
       - "litellm/**"
       - "tests/benchmarks/**"

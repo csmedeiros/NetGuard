@@ -33,7 +33,7 @@ runs:
       uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
       with:
         version: ${{ inputs.version }}
-        save-cache: ${{ github.ref == 'refs/heads/main' }}
+        save-cache: ${{ github.ref == 'refs/heads/master' }}
         cache-suffix: ${{ inputs.cache-suffix }}
 
     - name: Wait before attempt 2
@@ -48,7 +48,7 @@ runs:
       uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
       with:
         version: ${{ inputs.version }}
-        save-cache: ${{ github.ref == 'refs/heads/main' }}
+        save-cache: ${{ github.ref == 'refs/heads/master' }}
         cache-suffix: ${{ inputs.cache-suffix }}
 
     - name: Wait before attempt 3
@@ -61,5 +61,5 @@ runs:
       uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
       with:
         version: ${{ inputs.version }}
-        save-cache: ${{ github.ref == 'refs/heads/main' }}
+        save-cache: ${{ github.ref == 'refs/heads/master' }}
         cache-suffix: ${{ inputs.cache-suffix }}

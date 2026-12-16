@@ -3,7 +3,7 @@ name: OSV Scan
 on:
   pull_request:
     branches:
-      - main
+      - master
       - "litellm_**"
       - "rc/**"
       - "stable/**"

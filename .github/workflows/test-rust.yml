@@ -8,7 +8,7 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, labeled]
     branches:
-      - main
+      - master
       - "litellm_**"
       - "rc/**"
       - "stable/**"
@@ -79,7 +79,7 @@ jobs:
         with:
           workspaces: litellm/rust
           cache-on-failure: true
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: ${{ github.ref == 'refs/heads/master' }}
 
       # Two passes so test code may spawn bare tasks: clippy.toml has no tests
       # switch for disallowed_methods. Keep in step with `make lint-rust-clippy`
@@ -125,7 +125,7 @@ jobs:
         with:
           workspaces: litellm/rust
           cache-on-failure: true
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: ${{ github.ref == 'refs/heads/master' }}
 
       - name: Check generated trace contracts
         working-directory: .
@@ -159,7 +159,7 @@ jobs:
         with:
           workspaces: litellm/rust
           cache-on-failure: true
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: ${{ github.ref == 'refs/heads/master' }}
 
       - name: Test token counter feature combinations
         run: |
@@ -206,7 +206,7 @@ jobs:
         with:
           workspaces: litellm/rust
           cache-on-failure: true
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: ${{ github.ref == 'refs/heads/master' }}
 
       - run: uv build --wheel --out-dir dist
 
