@@ -170,7 +170,7 @@ jobs:
         run: sudo ip netns delete smoke
 
       - name: Keep only source-built wheels in the uv cache
-        if: always() && github.ref == 'refs/heads/main'
+        if: always() && github.ref == 'refs/heads/master'
         run: uv cache prune --ci
 
   windows-sdk:
@@ -206,7 +206,7 @@ jobs:
         run: uv run --no-sync python -m pytest --tb=short -v tests/windows_tests
 
       - name: Keep only source-built wheels in the uv cache
-        if: always() && github.ref == 'refs/heads/main'
+        if: always() && github.ref == 'refs/heads/master'
         run: uv cache prune --ci
 
   proxy-build-from-pip:
@@ -346,7 +346,7 @@ jobs:
         run: cat /tmp/litellm-pip.log || true
 
       - name: Keep only source-built wheels in the uv cache
-        if: always() && github.ref == 'refs/heads/main'
+        if: always() && github.ref == 'refs/heads/master'
         run: uv cache prune --ci
 
   smoke-passed:

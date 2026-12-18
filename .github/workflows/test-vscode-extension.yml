@@ -5,14 +5,14 @@ permissions:
 on:
   pull_request:
     branches:
-      - main
+      - master
       - "litellm_**"
     paths:
       - "litellm/vscode-extension/**"
       - ".github/workflows/test-vscode-extension.yml"
   push:
     branches:
-      - main
+      - master
     paths:
       - "litellm/vscode-extension/**"
       - ".github/workflows/test-vscode-extension.yml"

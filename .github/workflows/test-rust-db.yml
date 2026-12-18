@@ -3,7 +3,7 @@ name: LiteLLM Rust DB
 on:
   push:
     branches:
-      - main
+      - master
     paths:
       - "litellm/rust/crates/db/**"
       - "litellm/rust/crates/repositories/**"
@@ -20,7 +20,7 @@ on:
       - ".github/workflows/test-rust-db.yml"
   pull_request:
     branches:
-      - main
+      - master
       - "litellm_**"
       - "rc/**"
       - "stable/**"
@@ -94,7 +94,7 @@ jobs:
         with:
           workspaces: litellm/rust
           cache-on-failure: true
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: ${{ github.ref == 'refs/heads/master' }}
 
       - name: Install Python dependencies
         working-directory: .

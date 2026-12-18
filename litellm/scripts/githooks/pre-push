@@ -1,15 +1,21 @@
 #!/usr/bin/env bash
 #
-# pre-push: refuse to push a branch that does not contain the remote's master.
-# Fix by merging or rebasing onto <remote>/master. Bypass with --no-verify.
+# pre-push: refuse to push a branch that does not contain the remote's default branch.
+# Fix by merging or rebasing onto it. Bypass with --no-verify.
 
 set -u
 
 remote="${1:-origin}"
 zero=0000000000000000000000000000000000000000
 
-if ! git fetch --quiet "$remote" master:refs/remotes/"$remote"/master 2>/dev/null; then
-    echo "pre-push: could not fetch $remote/master, refusing to push" >&2
+base=$(git ls-remote --symref "$remote" HEAD 2>/dev/null | sed -n 's|^ref: refs/heads/\(.*\)\tHEAD$|\1|p')
+if [ -z "$base" ]; then
+    echo "pre-push: could not resolve the default branch of $remote, refusing to push" >&2
+    exit 1
+fi
+
+if ! git fetch --quiet "$remote" "$base:refs/remotes/$remote/$base" 2>/dev/null; then
+    echo "pre-push: could not fetch $remote/$base, refusing to push" >&2
     exit 1
 fi
 
@@ -17,10 +23,10 @@ status=0
 while read -r local_ref local_sha _remote_ref _remote_sha; do
     case "$local_ref" in refs/heads/*) ;; *) continue ;; esac
     [ "$local_sha" = "$zero" ] && continue
-    if ! git merge-base --is-ancestor "refs/remotes/$remote/master" "$local_sha"; then
-        behind=$(git rev-list --count "$local_sha..refs/remotes/$remote/master")
-        echo "pre-push: $local_ref is $behind commit(s) behind $remote/master." >&2
-        echo "  Run: git merge $remote/master   (or git rebase $remote/master), then push again." >&2
+    if ! git merge-base --is-ancestor "refs/remotes/$remote/$base" "$local_sha"; then
+        behind=$(git rev-list --count "$local_sha..refs/remotes/$remote/$base")
+        echo "pre-push: $local_ref is $behind commit(s) behind $remote/$base." >&2
+        echo "  Run: git merge $remote/$base   (or git rebase $remote/$base), then push again." >&2
         status=1
     fi
 done

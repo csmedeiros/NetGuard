@@ -8,7 +8,7 @@ on:
       - ".github/workflows/test-terraform-provider.yml"
   pull_request:
     branches:
-      - main
+      - master
       - "litellm_**"
     paths:
       - "litellm/deploy/terraform/provider/**"
@@ -86,7 +86,7 @@ jobs:
           version: "0.10.9"
 
       - name: Cache uv dependencies
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/master'
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
@@ -97,7 +97,7 @@ jobs:
             ${{ runner.os }}-uv-
 
       - name: Cache uv dependencies
-        if: github.ref != 'refs/heads/main'
+        if: github.ref != 'refs/heads/master'
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
