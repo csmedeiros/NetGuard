@@ -120,11 +120,7 @@ const DecisionTestSection: React.FC<DecisionTestSectionProps> = ({ accessToken, 
                     {visible.length > 0 && (
                       <StatusBadge
                         tone={DECISION_TEST_CHIP_TONE[decisionTestOverall(visible)]}
-                        label={
-                          decisionTestOverall(visible) === "block"
-                            ? t("guardrails.decisionModel.test.overall.block")
-                            : t("guardrails.decisionModel.test.overall.pass")
-                        }
+                        label={t(`guardrails.decisionModel.test.overall.${decisionTestOverall(visible)}`)}
                       />
                     )}
                   </div>
@@ -145,6 +141,7 @@ const DecisionTestSection: React.FC<DecisionTestSectionProps> = ({ accessToken, 
                         let label = "";
                         if (chip === "block") label = t("guardrails.decisionModel.test.chip.block");
                         else if (chip === "logged") label = t("guardrails.decisionModel.test.chip.logged");
+                        else if (chip === "routed") label = t("guardrails.decisionModel.test.chip.routed");
                         else if (chip === "pass") label = t("guardrails.decisionModel.test.chip.pass");
                         return (
                           <StatusBadge

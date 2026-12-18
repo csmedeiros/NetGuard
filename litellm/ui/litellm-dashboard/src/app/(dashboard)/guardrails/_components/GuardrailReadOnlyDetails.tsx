@@ -17,15 +17,23 @@ interface DecisionModelCheckView {
 const DecisionModelSection = ({
   decisionModel,
   checks,
+  routeModel,
 }: {
   decisionModel: string;
   checks: DecisionModelCheckView[];
+  routeModel?: string | null;
 }) => {
   const { t } = useTranslation();
   return (
     <div>
       <p className="font-medium">{t("guardrails.readOnlyDetails.decisionModel.heading")}</p>
       <div className="font-mono">{decisionModel}</div>
+      {routeModel && (
+        <>
+          <p className="mt-2 font-medium">{t("guardrails.readOnlyDetails.decisionModel.routeModel")}</p>
+          <div className="font-mono">{routeModel}</div>
+        </>
+      )}
       <p className="mt-2 font-medium">{t("guardrails.readOnlyDetails.decisionModel.checks")}</p>
       <div className="mt-2 overflow-hidden rounded-lg border border-border">
         <div className="flex border-b border-border bg-muted/40 px-4 py-2 text-xs font-semibold">
@@ -69,6 +77,7 @@ export const GuardrailReadOnlyDetails = ({
     guardrail?: string;
     decision_model?: string;
     checks?: DecisionModelCheckView[];
+    sensitive_data_route_to_model?: string | null;
     logging_only_continue_on_input_failure?: boolean | null;
   };
   streamScope: unknown;
@@ -103,7 +112,11 @@ export const GuardrailReadOnlyDetails = ({
         </Badge>
       </div>
       {litellmParams.guardrail === "decision_model" && litellmParams.decision_model && (
-        <DecisionModelSection decisionModel={litellmParams.decision_model} checks={litellmParams.checks ?? []} />
+        <DecisionModelSection
+          decisionModel={litellmParams.decision_model}
+          checks={litellmParams.checks ?? []}
+          routeModel={litellmParams.sensitive_data_route_to_model}
+        />
       )}
       {piiEntityCount > 0 && (
         <div>

@@ -259,11 +259,11 @@ def test_pre_push_rejects_when_remote_cannot_be_reached(pushable_repo):
 
 def test_pre_push_follows_a_renamed_remote_default_branch(pushable_repo, tmp_path):
     remote = tmp_path / "remote.git"
-    _git(remote, "branch", "-m", "main", "master")
-    _git(remote, "symbolic-ref", "HEAD", "refs/heads/master")
+    _git(remote, "branch", "-m", "master", "trunk")
+    _git(remote, "symbolic-ref", "HEAD", "refs/heads/trunk")
     behind = _run_pre_push(pushable_repo, "refs/heads/feature", _git(pushable_repo, "rev-parse", "HEAD"))
     assert behind.returncode != 0
-    assert "behind origin/master" in behind.stderr
-    _git(pushable_repo, "merge", "-q", "--no-edit", "origin/master")
+    assert "behind origin/trunk" in behind.stderr
+    _git(pushable_repo, "merge", "-q", "--no-edit", "origin/trunk")
     synced = _run_pre_push(pushable_repo, "refs/heads/feature", _git(pushable_repo, "rev-parse", "HEAD"))
     assert synced.returncode == 0, synced.stderr

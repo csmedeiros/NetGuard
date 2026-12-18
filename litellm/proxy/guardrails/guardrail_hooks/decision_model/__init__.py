@@ -77,11 +77,13 @@ def initialize_guardrail(litellm_params: LitellmParams, guardrail: Guardrail) ->
         raise ValueError("decision_model guardrail requires decision_model in litellm_params")
 
     checks: Final = _parse_checks(litellm_params.checks)
+    route_to_model: Final = litellm_params.sensitive_data_route_to_model or None
 
     _callback: Final = DecisionModelGuardrail(
         guardrail_name=guardrail["guardrail_name"],
         decision_model=decision_model,
         checks=checks,
+        sensitive_data_route_to_model=route_to_model,
         event_hook=_coerce_event_hook(litellm_params.mode),
         default_on=litellm_params.default_on or False,
         unreachable_fallback=(

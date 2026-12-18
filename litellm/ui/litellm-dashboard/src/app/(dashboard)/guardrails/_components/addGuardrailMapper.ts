@@ -246,13 +246,17 @@ export const buildAddGuardrailPayload = ({
   }
 
   if (guardrailProvider === "decision_model") {
-    const questionsProblem = decisionChecksProblem(decisionChecks, t);
+    const routeModel = asText(values.sensitive_data_route_to_model);
+    const questionsProblem = decisionChecksProblem(decisionChecks, t, routeModel);
     if (questionsProblem) {
       return { ok: false, errorMessage: questionsProblem };
     }
-    const decisionParams = buildDecisionModelParams(asText(values.decision_model), decisionChecks);
+    const decisionParams = buildDecisionModelParams(asText(values.decision_model), decisionChecks, routeModel);
     guardrailData.litellm_params.decision_model = decisionParams.decision_model;
     guardrailData.litellm_params.checks = decisionParams.checks;
+    if (decisionParams.sensitive_data_route_to_model) {
+      guardrailData.litellm_params.sensitive_data_route_to_model = decisionParams.sensitive_data_route_to_model;
+    }
   }
 
   if (guardrailProvider === "tool_permission") {
